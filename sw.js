@@ -1,12 +1,12 @@
-const CACHE_NAME = 'shift-cal-v47';
+const CACHE_NAME = 'shift-cal-v48';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=47',
-  './app.js?v=47',
-  './manifest.json?v=47',
-  './icon-192.png',
-  './icon-512.png'
+  './styles.css?v=48',
+  './app.js?v=48',
+  './manifest.json?v=48',
+  './icon-192.png?v=48',
+  './icon-512.png?v=48'
 ];
 
 self.addEventListener('install', (event) => {
