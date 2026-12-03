@@ -240,12 +240,6 @@
         cell.appendChild(otBadge);
       }
 
-      // 雙擊直接開單日詳情
-      cell.addEventListener('dblclick', (e) => {
-        e.stopPropagation();
-        openDayModal(dateStr);
-      });
-
       grid.appendChild(cell);
     }
   }
