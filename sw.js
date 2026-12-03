@@ -1,9 +1,9 @@
-const CACHE_NAME = 'shift-cal-v22';
+const CACHE_NAME = 'shift-cal-v23';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=23',
+  './app.js?v=23',
   './manifest.json',
   './icon.svg'
 ];
@@ -24,7 +24,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// 改為 Network-First：有網路永遠優先拿最新版並同步更新快取；離線時自動讀取快取
+// 改為 Network-First + no-cache：繞過 Edge/Chrome HTTP 快取，有網路永遠拿最新版；離線時讀快取
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.ok) {
           const clone = res.clone();
