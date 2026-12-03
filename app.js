@@ -4,16 +4,16 @@
   const STORAGE_KEY = 'shift_calendar_app_v1';
 
   const DEFAULT_SHIFTS = [
-    { id: 'work_0820', name: '08-20', short: '上班', category: 'work', start: '08:00', end: '20:00', overnight: false, otHours: 4, color: '#3B7DDD' },
-    { id: 'work_0818', name: '08-18', short: '08-18', category: 'work', start: '08:00', end: '18:00', overnight: false, otHours: 2, color: '#2A4478' },
-    { id: 'work_0816', name: '08-16', short: '08-16', category: 'work', start: '08:00', end: '16:00', overnight: false, otHours: 0, color: '#2A9EB0' },
-    { id: 'work_2008', name: '20-08', short: '20-08', category: 'work', start: '20:00', end: '08:00', overnight: true, otHours: 4, color: '#8261B8' },
-    { id: 'work_half', name: '半天', short: '半天', category: 'work', start: '08:00', end: '12:00', overnight: false, otHours: 0, color: '#7DA6F8' },
-    { id: 'work_train', name: '常訓', short: '常訓', category: 'work', start: '08:00', end: '17:00', overnight: false, otHours: 0, color: '#6E7F91' },
-    { id: 'work_trip', name: '出差', short: '出差', category: 'work', start: '08:00', end: '17:00', overnight: false, otHours: 0, color: '#A17E63' },
-    { id: 'off_rotate', name: '輪休', short: '輪休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#36A368' },
-    { id: 'off_leave', name: '休假', short: '休假', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#E87B54' },
-    { id: 'off_comp', name: '補休', short: '補休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#D9A426' }
+    { id: 'work_0820', name: '08-20', short: '上班', category: 'work', start: '08:00', end: '20:00', overnight: false, otHours: 4, color: '#2563EB' },
+    { id: 'work_0818', name: '08-18', short: '08-18', category: 'work', start: '08:00', end: '18:00', overnight: false, otHours: 2, color: '#1E3A8A' },
+    { id: 'work_0816', name: '08-16', short: '08-16', category: 'work', start: '08:00', end: '16:00', overnight: false, otHours: 0, color: '#0E7490' },
+    { id: 'work_2008', name: '20-08', short: '20-08', category: 'work', start: '20:00', end: '08:00', overnight: true, otHours: 4, color: '#6D4FA1' },
+    { id: 'work_half', name: '半天', short: '半天', category: 'work', start: '08:00', end: '12:00', overnight: false, otHours: 0, color: '#BFDBFE', textColor: '#1E3A8A' },
+    { id: 'work_train', name: '常訓', short: '常訓', category: 'work', start: '08:00', end: '17:00', overnight: false, otHours: 0, color: '#64748B' },
+    { id: 'work_trip', name: '出差', short: '出差', category: 'work', start: '08:00', end: '17:00', overnight: false, otHours: 0, color: '#7D5A3C' },
+    { id: 'off_rotate', name: '輪休', short: '輪休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#15803D' },
+    { id: 'off_leave', name: '休假', short: '休假', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#C2410C' },
+    { id: 'off_comp', name: '補休', short: '補休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#FBBF24', textColor: '#78350F' }
   ];
 
   const todayDate = new Date();
@@ -49,6 +49,10 @@
   let lastPaintedKey = null;
   let activeDetailDateKey = null;
   let toastTimer = null;
+
+  function shiftTextColor(s) {
+    return (s && s.textColor) || '#FFFFFF';
+  }
 
   function loadState() {
     try {
@@ -126,6 +130,24 @@
             }
           });
           settingsObj.colorThemeV11 = true;
+        }
+
+        // 一次性升級套用高對比配色 V12（含淺底班別的深色文字）
+        if (!settingsObj.colorThemeV12) {
+          const defaultThemeMap = new Map(DEFAULT_SHIFTS.map((s) => [s.id, s]));
+          const defaultNameThemeMap = new Map(DEFAULT_SHIFTS.map((s) => [s.name, s]));
+          shifts.forEach((s) => {
+            const def = defaultThemeMap.get(s.id) || defaultNameThemeMap.get(s.name);
+            if (def) {
+              s.color = def.color;
+              if (def.textColor) {
+                s.textColor = def.textColor;
+              } else {
+                delete s.textColor;
+              }
+            }
+          });
+          settingsObj.colorThemeV12 = true;
         }
 
         return {
@@ -265,6 +287,7 @@
         const pill = document.createElement('div');
         pill.className = 'shift-pill';
         pill.style.backgroundColor = shift.color;
+        pill.style.color = shiftTextColor(shift);
         pill.textContent = shift.short || shift.name;
         cell.appendChild(pill);
       }
@@ -297,6 +320,7 @@
       btn.type = 'button';
       btn.className = 'brush-chip' + (activeBrush === shift.id ? ' active' : '');
       btn.style.backgroundColor = shift.color;
+      btn.style.color = shiftTextColor(shift);
       btn.innerHTML = `<span>${escapeHtml(shift.name)}</span>`;
       btn.addEventListener('click', () => {
         activeBrush = activeBrush === shift.id ? null : shift.id;
@@ -1458,7 +1482,7 @@
         // 班別色塊膠囊
         if (shift) {
           drawRoundRect(ctx, x + 6, y + 40, colW - 12, 38, 9, shift.color);
-          ctx.fillStyle = '#FFFFFF';
+          ctx.fillStyle = shiftTextColor(shift);
           ctx.font = '700 15px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
