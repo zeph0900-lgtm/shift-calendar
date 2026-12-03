@@ -320,17 +320,18 @@
         </div>
         <div class="form-group">
           <label for="cfgShareEmail">分享班表副日曆</label>
-          <div class="sync-tools-row">
-            <input type="email" id="cfgShareEmail" class="form-control" placeholder="輸入對方 Gmail" style="flex:1; min-width:180px;" />
-            <button id="btnShareCalendar" class="btn btn-primary" type="button">共享日曆</button>
+          <div class="share-row">
+            <input type="email" id="cfgShareEmail" class="form-control" placeholder="輸入對方 Gmail" />
+            <button id="btnShareCalendar" class="btn btn-primary btn-eq" type="button">共享日曆</button>
           </div>
         </div>
-        <div class="sync-tools-row">
-          <button id="btnTestGas" class="btn btn-secondary">測試連線</button>
-          <button id="btnPullCloud" class="btn btn-secondary">從雲端還原班表</button>
-          <button id="btnExportIcs" class="btn btn-secondary">下載本月 .ics</button>
-          <button id="btnCopyText" class="btn btn-secondary">複製文字班表</button>
+        <div class="sync-grid">
+          <button id="btnTestGas" class="btn btn-secondary btn-eq" type="button">測試連線</button>
+          <button id="btnPullCloud" class="btn btn-secondary btn-eq" type="button">雲端還原</button>
+          <button id="btnExportIcs" class="btn btn-secondary btn-eq" type="button">下載 .ics</button>
+          <button id="btnCopyText" class="btn btn-secondary btn-eq" type="button">複製文字</button>
         </div>
+        <button id="btnCopyBindLink" class="btn btn-outline-primary btn-full" type="button">複製專屬連結</button>
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close="settingsModal">關閉</button>

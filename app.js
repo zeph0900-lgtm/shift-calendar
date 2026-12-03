@@ -1127,6 +1127,72 @@
     }
   }
 
+  /* ================= 專屬連結（換手機免重填 Apps Script 網址） ================= */
+  async function copyBindLink() {
+    const gasUrl = document.getElementById('cfgGasUrl').value.trim() || state.settings.gasUrl;
+    const calName = document.getElementById('cfgCalendarName').value.trim() || state.settings.calendarName || '班表';
+    if (!gasUrl) {
+      showToast('請先填入 Apps Script 網址');
+      return;
+    }
+
+    const base = `${location.origin}${location.pathname}`;
+    const hash = `#gas=${encodeURIComponent(gasUrl)}&cal=${encodeURIComponent(calName)}`;
+    const fullUrl = base + hash;
+
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      showToast('已複製專屬連結！可存到自己 LINE，換機點開即自動綁定', 3800);
+    } catch {
+      prompt('請複製以下專屬連結（不含密碼，僅本機解析）：', fullUrl);
+    }
+  }
+
+  async function handleBindLinkOnLoad() {
+    if (!location.hash || !location.hash.includes('gas=')) return;
+    try {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const gasUrl = params.get('gas');
+      const calName = params.get('cal');
+      if (!gasUrl) return;
+
+      state.settings.gasUrl = gasUrl.trim();
+      if (calName) state.settings.calendarName = calName.trim();
+      saveState();
+
+      // 立刻清除網址列上的 #gas 參數，不留痕跡
+      history.replaceState(null, '', location.pathname + location.search);
+
+      showToast('已自動綁定 Apps Script 網址，正在嘗試從雲端同步...', 3000);
+      const res = await fetch(state.settings.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getBackup', token: state.settings.syncToken || '' })
+      });
+      const data = await res.json();
+      if (data.ok && data.backup) {
+        state.shifts = data.backup.shifts || state.shifts;
+        state.entries = data.backup.entries || {};
+        state.settings = {
+          ...state.settings,
+          ...(data.backup.settings || {}),
+          gasUrl: state.settings.gasUrl,
+          calendarName: state.settings.calendarName,
+          syncToken: state.settings.syncToken
+        };
+        state.dirtyMonths = {};
+        saveState();
+        renderAll();
+        showToast('已自動從雲端還原班表與設定！', 3500);
+      } else if (!data.ok && String(data.error || '').includes('密碼')) {
+        openSettingsModal();
+        showToast('已自動填入網址，請輸入安全密碼後按「雲端還原」', 4200);
+      }
+    } catch (err) {
+      console.error('自動綁定連結失敗', err);
+    }
+  }
+
   /* ================= 產生整月班表圖片並分享／下載 ================= */
   async function shareMonthAsImage() {
     const firstDay = new Date(viewYear, viewMonth, 1).getDay();
@@ -1440,6 +1506,7 @@
     document.getElementById('btnExportIcs').addEventListener('click', exportCurrentMonthIcs);
     document.getElementById('btnShareCalendar').addEventListener('click', shareCalendarWithFamily);
     document.getElementById('btnCopyText').addEventListener('click', copyMonthTextForLine);
+    document.getElementById('btnCopyBindLink').addEventListener('click', copyBindLink);
 
     // 關閉 Modal
     document.querySelectorAll('[data-close]').forEach((el) => {
@@ -1458,4 +1525,5 @@
 
   bindEvents();
   renderAll();
+  handleBindLinkOnLoad();
 })();
