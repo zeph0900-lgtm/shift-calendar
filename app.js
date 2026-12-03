@@ -1070,7 +1070,8 @@
 
       clearMonthDirty(viewYear, viewMonth);
       const skippedText = data.unchanged > 0 ? `，略過 ${data.unchanged} 筆未變動` : '';
-      showToast(`已同步 ${mKey}（更新 ${data.created} 筆${skippedText}）`, 3500);
+      const secText = data.elapsedMs ? `（${(data.elapsedMs / 1000).toFixed(1)}秒）` : '';
+      showToast(`已同步 ${mKey}：更新 ${data.created} 筆${skippedText}${secText}`, 3800);
     } catch (err) {
       console.error(err);
       showToast(`❌ 同步失敗：${err.message}`, 4000);
