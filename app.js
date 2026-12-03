@@ -253,7 +253,10 @@
     const offShifts = state.shifts.filter((s) => s.category === 'off');
     const orderedShifts = [...workShifts, ...offShifts];
 
-    const createShiftBtn = (shift) => {
+    // 上區：全部班別固定 5 欄等寬（每顆方塊完全一樣大）
+    const shiftsGrid = document.createElement('div');
+    shiftsGrid.className = 'brush-shifts-grid';
+    orderedShifts.forEach((shift) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'brush-chip' + (activeBrush === shift.id ? ' active' : '');
@@ -264,35 +267,13 @@
         updateBrushHint();
         renderBrushPalette();
       });
-      return btn;
-    };
-
-    // 將班別依數量自動均分成每排最多 5 顆，每排各自等寬撐滿 100%
-    const shiftRows = [];
-    if (orderedShifts.length <= 5) {
-      if (orderedShifts.length) shiftRows.push(orderedShifts);
-    } else if (orderedShifts.length <= 10) {
-      const firstRowCount = Math.ceil(orderedShifts.length / 2);
-      shiftRows.push(orderedShifts.slice(0, firstRowCount));
-      shiftRows.push(orderedShifts.slice(firstRowCount));
-    } else {
-      for (let i = 0; i < orderedShifts.length; i += 5) {
-        shiftRows.push(orderedShifts.slice(i, i + 5));
-      }
-    }
-
-    shiftRows.forEach((rowItems) => {
-      const rowEl = document.createElement('div');
-      rowEl.className = 'brush-row';
-      rowEl.style.gridTemplateColumns = `repeat(${rowItems.length}, 1fr)`;
-      rowItems.forEach((sh) => rowEl.appendChild(createShiftBtn(sh)));
-      container.appendChild(rowEl);
+      shiftsGrid.appendChild(btn);
     });
+    container.appendChild(shiftsGrid);
 
-    // 最底排固定為 4 顆工具鍵：停休｜備註｜清除｜管理
-    const toolRow = document.createElement('div');
-    toolRow.className = 'brush-row';
-    toolRow.style.gridTemplateColumns = 'repeat(4, 1fr)';
+    // 下區：固定底排工具列（與班別區以細線分隔）
+    const toolsGrid = document.createElement('div');
+    toolsGrid.className = 'brush-tools-grid';
 
     const recallBtn = document.createElement('button');
     recallBtn.type = 'button';
@@ -303,7 +284,7 @@
       updateBrushHint();
       renderBrushPalette();
     });
-    toolRow.appendChild(recallBtn);
+    toolsGrid.appendChild(recallBtn);
 
     const detailBtn = document.createElement('button');
     detailBtn.type = 'button';
@@ -314,7 +295,7 @@
       updateBrushHint();
       renderBrushPalette();
     });
-    toolRow.appendChild(detailBtn);
+    toolsGrid.appendChild(detailBtn);
 
     const eraseBtn = document.createElement('button');
     eraseBtn.type = 'button';
@@ -325,16 +306,16 @@
       updateBrushHint();
       renderBrushPalette();
     });
-    toolRow.appendChild(eraseBtn);
+    toolsGrid.appendChild(eraseBtn);
 
     const manageBtn = document.createElement('button');
     manageBtn.type = 'button';
     manageBtn.className = 'brush-chip tool-chip';
     manageBtn.textContent = '管理';
     manageBtn.addEventListener('click', openShiftManager);
-    toolRow.appendChild(manageBtn);
+    toolsGrid.appendChild(manageBtn);
 
-    container.appendChild(toolRow);
+    container.appendChild(toolsGrid);
 
     updateBrushHint();
   }
@@ -622,7 +603,7 @@
         hasAny = true;
         const chip = document.createElement('span');
         chip.className = 'summary-chip';
-        chip.innerHTML = `<span class="dot" style="background:${shift.color}"></span>${escapeHtml(shift.name)}：<strong>${count} 天</strong>`;
+        chip.innerHTML = `<span class="dot" style="background:${shift.color}"></span><span>${escapeHtml(shift.name)}：<strong>${count}天</strong></span>`;
         chipsContainer.appendChild(chip);
       }
     });
@@ -630,7 +611,7 @@
       hasAny = true;
       const rChip = document.createElement('span');
       rChip.className = 'summary-chip';
-      rChip.innerHTML = `<span class="dot" style="background:#DC2626"></span>停休：<strong>${recallDays} 天</strong>`;
+      rChip.innerHTML = `<span class="dot" style="background:#DC2626"></span><span>停休：<strong>${recallDays}天</strong></span>`;
       chipsContainer.appendChild(rChip);
     }
     if (!hasAny) {

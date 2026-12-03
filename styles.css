@@ -329,12 +329,21 @@ html, body {
 .brush-palette {
   display: flex;
   flex-direction: column;
+  gap: 7px;
+}
+
+.brush-shifts-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 5px;
 }
 
-.brush-row {
+.brush-tools-grid {
   display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 5px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
 }
 
 .brush-chip {
@@ -342,7 +351,7 @@ html, body {
   height: 30px;
   border: 1.5px solid transparent;
   border-radius: 7px;
-  padding: 0 4px;
+  padding: 0 3px;
   font-size: 0.76rem;
   font-weight: 700;
   color: #FFFFFF;
