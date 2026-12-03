@@ -564,12 +564,13 @@
     const overflowHours = Math.max(0, totalOtHours - effectiveCapHours);
     const isCapped = rawPay >= otMaxPay || totalOtHours >= otMaxHours;
 
+    const capHoursText = formatNum(effectiveCapHours);
     document.getElementById('statOtHours').textContent = formatNum(totalOtHours);
     document.getElementById('statOtMax').textContent = `/ ${otMaxHours} 小時`;
     document.getElementById('statOtPay').textContent = `$${finalPay.toLocaleString('zh-TW')}`;
-    document.getElementById('statPayNote').textContent = `$${otRate}/時｜上限 $${otMaxPay.toLocaleString('zh-TW')}`;
+    document.getElementById('statPayNote').textContent = `$${otRate}/時｜${capHoursText}h封頂`;
 
-    const pct = otMaxHours > 0 ? Math.min(100, (totalOtHours / otMaxHours) * 100) : 0;
+    const pct = effectiveCapHours > 0 ? Math.min(100, (totalOtHours / effectiveCapHours) * 100) : 0;
     const bar = document.getElementById('otProgressBar');
     bar.style.width = `${pct}%`;
     bar.classList.toggle('capped', isCapped);
@@ -580,11 +581,14 @@
 
     const extraEl = document.getElementById('statOtExtra');
     if (overflowHours > 0.05) {
-      extraEl.textContent = `已溢出約 ${formatNum(overflowHours)} 小時` + (customOtHoursSum > 0 ? `｜含實報 ${formatNum(customOtHoursSum)}h` : '');
-    } else if (customOtHoursSum > 0) {
-      extraEl.textContent = `含實報 ${formatNum(customOtHoursSum)} 小時`;
+      extraEl.textContent = customOtHoursSum > 0
+        ? `超額 ${formatNum(overflowHours)}h｜含實報 ${formatNum(customOtHoursSum)}h`
+        : `超額 ${formatNum(overflowHours)} 小時`;
     } else {
-      extraEl.textContent = `基本工時 8h，一般每日上限 ${dailyOtCap}h`;
+      const remainHours = Math.max(0, effectiveCapHours - totalOtHours);
+      extraEl.textContent = customOtHoursSum > 0
+        ? `距封頂剩 ${formatNum(remainHours)}h｜實報 ${formatNum(customOtHoursSum)}h`
+        : `距封頂剩 ${formatNum(remainHours)} 小時`;
     }
 
     // 各班別天數膠囊

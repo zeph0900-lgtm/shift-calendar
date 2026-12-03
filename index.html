@@ -9,7 +9,7 @@
   <title>班表小幫手</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=23" />
+  <link rel="stylesheet" href="./styles.css?v=24" />
 </head>
 <body>
   <div class="app-shell">
@@ -67,8 +67,8 @@
       <div class="stats-top">
         <div class="stat-card stat-overtime">
           <div class="stat-label">
-            <span>本月超勤時數</span>
-            <span id="otCapTag" class="cap-tag hidden">已達 $19,000 封頂</span>
+            <span>超勤時數</span>
+            <span id="otCapTag" class="cap-tag hidden">已封頂</span>
           </div>
           <div class="stat-value-row">
             <span id="statOtHours" class="stat-big">0</span>
@@ -77,16 +77,16 @@
           <div class="progress-track">
             <div id="otProgressBar" class="progress-fill" style="width: 0%"></div>
           </div>
-          <div id="statOtExtra" class="stat-footnote">基本工時 8h，每日上限 4h（含實報實銷）</div>
+          <div id="statOtExtra" class="stat-footnote">距封頂剩 77.6 小時</div>
         </div>
 
         <div class="stat-card stat-pay">
           <div class="stat-label">
             <span>預估超勤費</span>
-            <button id="btnQuickRate" class="inline-edit-btn" type="button" title="調整本年度超勤時薪">✎ 調時薪</button>
+            <button id="btnQuickRate" class="inline-edit-btn" type="button" title="調整超勤時薪">調時薪</button>
           </div>
           <div id="statOtPay" class="stat-big pay-color">$0</div>
-          <div id="statPayNote" class="stat-footnote">$245/時｜上限 $19,000</div>
+          <div id="statPayNote" class="stat-footnote">$245/時｜77.6h封頂</div>
         </div>
       </div>
 
@@ -383,6 +383,6 @@
   <!-- Toast 提示 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=23"></script>
+  <script src="./app.js?v=24"></script>
 </body>
 </html>
