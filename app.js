@@ -1069,7 +1069,8 @@
       if (!data.ok) throw new Error(data.error || '同步失敗');
 
       clearMonthDirty(viewYear, viewMonth);
-      showToast(`✅ 已同步 ${mKey} 共 ${data.created} 筆行程到「${data.calendarName}」日曆！`, 3500);
+      const skippedText = data.unchanged > 0 ? `，略過 ${data.unchanged} 筆未變動` : '';
+      showToast(`已同步 ${mKey}（更新 ${data.created} 筆${skippedText}）`, 3500);
     } catch (err) {
       console.error(err);
       showToast(`❌ 同步失敗：${err.message}`, 4000);
