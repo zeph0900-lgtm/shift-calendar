@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E3A8A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>警務班表小幫手</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部導覽列 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btnPrevMonth" class="icon-btn" aria-label="上個月" title="上個月">‹</button>
+        <h1 id="monthTitle" class="month-title">2026年12月</h1>
+        <button id="btnNextMonth" class="icon-btn" aria-label="下個月" title="下個月">›</button>
+      </div>
+      <div class="topbar-right">
+        <button id="btnToday" class="pill-btn">今天</button>
+        <button id="btnSettings" class="icon-btn" aria-label="設定" title="設定">⚙</button>
+      </div>
+    </header>
+
+    <!-- 快速動作列 -->
+    <section class="action-bar">
+      <button id="btnApplyPattern" class="action-btn action-secondary" title="依設定的做4休2規則套用本月">
+        <span>⚡ 套用 4休2</span>
+      </button>
+      <button id="btnFillDefault" class="action-btn action-secondary" title="將本月空白日填入預設 08-20">
+        <span>📋 填 08-20</span>
+      </button>
+      <button id="btnSyncCalendar" class="action-btn action-primary" title="將本月班表同步至 Google 日曆副日曆">
+        <span id="syncBtnText">☁️ 同步 Google 日曆</span>
+        <span id="dirtyBadge" class="badge hidden">未同步</span>
+      </button>
+    </section>
+
+    <!-- 月曆主體 -->
+    <main class="calendar-section">
+      <div class="weekday-row">
+        <div class="weekday sun">日</div>
+        <div class="weekday">一</div>
+        <div class="weekday">二</div>
+        <div class="weekday">三</div>
+        <div class="weekday">四</div>
+        <div class="weekday">五</div>
+        <div class="weekday sat">六</div>
+      </div>
+      <div id="calendarGrid" class="calendar-grid" aria-label="班表月曆"></div>
+    </main>
+
+    <!-- 畫筆工具列（選班別後直接點擊或滑動日期） -->
+    <section class="brush-section">
+      <div class="brush-header">
+        <span id="brushHint" class="brush-hint">🎨 畫筆模式：點選下方班別，直接點擊或滑過日期塗色</span>
+        <button id="btnManageShifts" class="text-btn">＋ 管理班別</button>
+      </div>
+      <div id="brushPalette" class="brush-palette"></div>
+    </section>
+
+    <!-- 本月超勤與出勤統計面板 -->
+    <section class="stats-section" aria-label="本月統計">
+      <div class="stats-top">
+        <div class="stat-card stat-overtime">
+          <div class="stat-label">
+            <span>本月超勤時數</span>
+            <span id="otCapTag" class="cap-tag hidden">已達 $19,000 封頂</span>
+          </div>
+          <div class="stat-value-row">
+            <span id="statOtHours" class="stat-big">0</span>
+            <span id="statOtMax" class="stat-sub">/ 80 小時</span>
+          </div>
+          <div class="progress-track">
+            <div id="otProgressBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div id="statOtExtra" class="stat-footnote">基本工時 8h，每日上限 4h（含實報實銷）</div>
+        </div>
+
+        <div class="stat-card stat-pay">
+          <div class="stat-label">
+            <span>預估超勤費</span>
+            <button id="btnQuickRate" class="inline-edit-btn" type="button" title="調整本年度超勤時薪">✎ 調時薪</button>
+          </div>
+          <div id="statOtPay" class="stat-big pay-color">$0</div>
+          <div id="statPayNote" class="stat-footnote">$245/時｜上限 $19,000</div>
+        </div>
+      </div>
+
+      <div id="shiftSummaryChips" class="summary-chips"></div>
+    </section>
+  </div>
+
+  <!-- 單日詳情 / 備註 / 專案實報彈窗 -->
+  <div id="dayModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="dayModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="dayModalTitle">2026-12-04 詳情</h2>
+        <button class="close-btn" data-close="dayModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="dayShiftSelect">當天班別</label>
+          <select id="dayShiftSelect" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="dayCustomOtCheck" />
+            <span>專案勤務／國定假日／停班課（實報實銷覆寫超勤）</span>
+          </label>
+        </div>
+
+        <div id="dayCustomOtBox" class="sub-box hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="dayCustomOtHours">當日實報超勤（小時）</label>
+              <input type="number" id="dayCustomOtHours" class="form-control" min="0" max="24" step="0.5" placeholder="例如 12" />
+            </div>
+            <div class="form-group">
+              <label for="dayCustomTime">自訂時間（選填，寫入日曆）</label>
+              <input type="text" id="dayCustomTime" class="form-control" placeholder="例如 08:00-20:00" />
+            </div>
+          </div>
+          <p class="help-text">勾選後，當日超勤將以此實報時數計算（不受每日 4 小時一般上限限制）。</p>
+        </div>
+
+        <div class="form-group">
+          <label for="dayNoteInput">單日備註（會同步至 Google 日曆說明欄）</label>
+          <textarea id="dayNoteInput" class="form-control" rows="3" placeholder="例如：專案勤務、換班、國定假日停休..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnClearDay" class="btn btn-danger-outline">清除當日</button>
+        <div class="footer-right">
+          <button class="btn btn-ghost" data-close="dayModal">取消</button>
+          <button id="btnSaveDay" class="btn btn-primary">儲存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 班別管理彈窗 -->
+  <div id="shiftModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="shiftModal"></div>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2>管理班別（自由新增／修改）</h2>
+        <button class="close-btn" data-close="shiftModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="shiftListContainer" class="shift-list"></div>
+
+        <hr class="divider" />
+        <h3 id="shiftFormHeading" class="sub-heading">新增班別</h3>
+        <input type="hidden" id="editShiftId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="shiftName">班別名稱（日曆標題）</label>
+            <input type="text" id="shiftName" class="form-control" placeholder="例如：夜班 20-08" />
+          </div>
+          <div class="form-group">
+            <label for="shiftShort">月曆簡稱（2~5字）</label>
+            <input type="text" id="shiftShort" class="form-control" placeholder="例如：夜20-08" maxlength="8" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="shiftCategory">類別</label>
+            <select id="shiftCategory" class="form-control">
+              <option value="work">上班班別（含起迄時間）</option>
+              <option value="off">休假類（Google 日曆全天事件）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="shiftColor">代表色</label>
+            <input type="color" id="shiftColor" class="form-control color-input" value="#2563EB" />
+          </div>
+        </div>
+
+        <div id="workTimeFields">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="shiftStart">開始時間</label>
+              <input type="time" id="shiftStart" class="form-control" value="08:00" />
+            </div>
+            <div class="form-group">
+              <label for="shiftEnd">結束時間</label>
+              <input type="time" id="shiftEnd" class="form-control" value="20:00" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="checkbox-row">
+                <input type="checkbox" id="shiftOvernight" />
+                <span>跨日班別（結束時間為隔天，如 20:00–08:00）</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label for="shiftOtHours">預設超勤時數（小時）</label>
+              <input type="number" id="shiftOtHours" class="form-control" min="0" max="24" step="0.5" value="4" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions-inline">
+          <button id="btnResetShiftForm" class="btn btn-ghost hidden">取消編輯</button>
+          <button id="btnSaveShift" class="btn btn-primary">儲存班別</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 系統設定彈窗（4休2、超勤參數、Google 日曆同步） -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2>設定與 Google 日曆同步</h2>
+        <button class="close-btn" data-close="settingsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- 區塊 1: 做4休2 -->
+        <h3 class="sub-heading">1. 輪班循環規則（預設做 4 休 2）</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfgWorkDays">連續上班天數</label>
+            <input type="number" id="cfgWorkDays" class="form-control" min="1" max="14" value="4" />
+          </div>
+          <div class="form-group">
+            <label for="cfgOffDays">連續輪休天數</label>
+            <input type="number" id="cfgOffDays" class="form-control" min="1" max="14" value="2" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfgAnchorDate">基準日（任選一天「第 1 天上班日」）</label>
+            <input type="date" id="cfgAnchorDate" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label for="cfgDefaultWorkShift">上班預設班別</label>
+            <select id="cfgDefaultWorkShift" class="form-control"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="cfgDefaultOffShift">輪休預設班別</label>
+          <select id="cfgDefaultOffShift" class="form-control"></select>
+          <div id="patternPreview" class="pattern-preview"></div>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- 區塊 2: 超勤參數 -->
+        <h3 class="sub-heading">2. 超勤津貼參數</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfgOtRate">超勤時薪（元）</label>
+            <input type="number" id="cfgOtRate" class="form-control" min="0" step="1" value="245" />
+          </div>
+          <div class="form-group">
+            <label for="cfgOtMaxHours">每月上限時數</label>
+            <input type="number" id="cfgOtMaxHours" class="form-control" min="0" step="1" value="80" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfgOtMaxPay">每月金額上限（元）</label>
+            <input type="number" id="cfgOtMaxPay" class="form-control" min="0" step="100" value="19000" />
+          </div>
+          <div class="form-group">
+            <label for="cfgDailyOtCap">一般每日超勤上限（小時）</label>
+            <input type="number" id="cfgDailyOtCap" class="form-control" min="0" max="16" step="0.5" value="4" />
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- 區塊 3: Google 日曆同步 -->
+        <h3 class="sub-heading">3. Google 日曆副日曆同步（Apps Script）</h3>
+        <div class="form-group">
+          <label for="cfgGasUrl">Google Apps Script 網頁應用程式網址</label>
+          <input type="url" id="cfgGasUrl" class="form-control" placeholder="https://script.google.com/macros/s/....../exec" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfgCalendarName">Google 副日曆名稱</label>
+            <input type="text" id="cfgCalendarName" class="form-control" value="班表" placeholder="例如：班表" />
+          </div>
+          <div class="form-group">
+            <label for="cfgSyncToken">安全密碼（選填，需與後端一致）</label>
+            <input type="password" id="cfgSyncToken" class="form-control" placeholder="留空表示不啟用" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="cfgShareEmail">分享「班表」副日曆給老婆／家人（Gmail，選填）</label>
+          <div class="sync-tools-row">
+            <input type="email" id="cfgShareEmail" class="form-control" placeholder="例如：wife@gmail.com" style="flex:1; min-width:180px;" />
+            <button id="btnShareCalendar" class="btn btn-primary" type="button">💌 共享日曆</button>
+          </div>
+          <p class="help-text">設定一次後，之後每次同步班表，老婆手機的 Google 日曆就會自動更新（只分享「班表」副日曆，不影響私人主日曆）。</p>
+        </div>
+        <div class="sync-tools-row">
+          <button id="btnTestGas" class="btn btn-secondary">測試連線</button>
+          <button id="btnPullCloud" class="btn btn-secondary">從雲端還原班表</button>
+          <button id="btnExportIcs" class="btn btn-secondary">下載本月 .ics</button>
+          <button id="btnCopyText" class="btn btn-secondary">複製文字班表（LINE）</button>
+        </div>
+        <p class="help-text">還沒部署 Apps Script 也能先按「下載本月 .ics」，直接匯入 Google 日曆測試 MUSE 讀取效果！</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="settingsModal">關閉</button>
+        <button id="btnSaveSettings" class="btn btn-primary">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 調整超勤時薪彈窗（支援生效月份與年中回溯追補） -->
+  <div id="rateModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="rateModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>調整超勤時薪（支援年中調薪／追補）</h2>
+        <button class="close-btn" data-close="rateModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rateNewValue">新超勤時薪（元／小時）</label>
+            <input type="number" id="rateNewValue" class="form-control" min="0" step="1" placeholder="例如 255" />
+          </div>
+          <div class="form-group">
+            <label for="rateEffectiveMonth">生效月份</label>
+            <input type="month" id="rateEffectiveMonth" class="form-control" />
+          </div>
+        </div>
+
+        <div class="sync-tools-row">
+          <button id="btnRateFromCurrent" class="btn btn-sm btn-secondary" type="button">從本月起生效</button>
+          <button id="btnRateFromJan" class="btn btn-sm btn-secondary" type="button">回溯今年 1 月起（追補）</button>
+        </div>
+        <p class="help-text">系統會依「生效月份」自動套用對應時薪：新增較新月份不會影響過去紀錄；若年中核定調薪並回溯追補，按「回溯今年 1 月起」即可整年同步更新。</p>
+
+        <hr class="divider" />
+        <h3 class="sub-heading">目前時薪生效紀錄</h3>
+        <div id="rateHistoryList" class="shift-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="rateModal">關閉</button>
+        <button id="btnSaveRateRule" class="btn btn-primary">新增／更新時薪</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

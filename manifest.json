@@ -1,0 +1,18 @@
+{
+  "name": "警務班表小幫手",
+  "short_name": "警務班表",
+  "description": "專為輪班警務設計的班表工具：做4休2套用、畫筆排班、超勤試算、一鍵同步 Google 日曆",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#1E3A8A",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
