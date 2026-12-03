@@ -1,9 +1,9 @@
-const CACHE_NAME = 'shift-cal-v36';
+const CACHE_NAME = 'shift-cal-v42';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=36',
-  './app.js?v=36',
+  './styles.css?v=42',
+  './app.js?v=42',
   './manifest.json',
   './icon.svg'
 ];
