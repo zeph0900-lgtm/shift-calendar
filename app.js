@@ -251,8 +251,9 @@
 
     const workShifts = state.shifts.filter((s) => s.category !== 'off');
     const offShifts = state.shifts.filter((s) => s.category === 'off');
+    const orderedShifts = [...workShifts, ...offShifts];
 
-    const appendShiftBtn = (shift) => {
+    const createShiftBtn = (shift) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'brush-chip' + (activeBrush === shift.id ? ' active' : '');
@@ -263,11 +264,35 @@
         updateBrushHint();
         renderBrushPalette();
       });
-      container.appendChild(btn);
+      return btn;
     };
 
-    // 第 1 排：上班班別 ＋ 停休
-    workShifts.forEach(appendShiftBtn);
+    // 將班別依數量自動均分成每排最多 5 顆，每排各自等寬撐滿 100%
+    const shiftRows = [];
+    if (orderedShifts.length <= 5) {
+      if (orderedShifts.length) shiftRows.push(orderedShifts);
+    } else if (orderedShifts.length <= 10) {
+      const firstRowCount = Math.ceil(orderedShifts.length / 2);
+      shiftRows.push(orderedShifts.slice(0, firstRowCount));
+      shiftRows.push(orderedShifts.slice(firstRowCount));
+    } else {
+      for (let i = 0; i < orderedShifts.length; i += 5) {
+        shiftRows.push(orderedShifts.slice(i, i + 5));
+      }
+    }
+
+    shiftRows.forEach((rowItems) => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'brush-row';
+      rowEl.style.gridTemplateColumns = `repeat(${rowItems.length}, 1fr)`;
+      rowItems.forEach((sh) => rowEl.appendChild(createShiftBtn(sh)));
+      container.appendChild(rowEl);
+    });
+
+    // 最底排固定為 4 顆工具鍵：停休｜備註｜清除｜管理
+    const toolRow = document.createElement('div');
+    toolRow.className = 'brush-row';
+    toolRow.style.gridTemplateColumns = 'repeat(4, 1fr)';
 
     const recallBtn = document.createElement('button');
     recallBtn.type = 'button';
@@ -278,12 +303,8 @@
       updateBrushHint();
       renderBrushPalette();
     });
-    container.appendChild(recallBtn);
+    toolRow.appendChild(recallBtn);
 
-    // 第 2 排：休假班別 ＋ 備註 / 清除 / 管理
-    offShifts.forEach(appendShiftBtn);
-
-    // 備註 / 詳情模式
     const detailBtn = document.createElement('button');
     detailBtn.type = 'button';
     detailBtn.className = 'brush-chip tool-chip' + (activeBrush === '__DETAIL__' ? ' active' : '');
@@ -293,9 +314,8 @@
       updateBrushHint();
       renderBrushPalette();
     });
-    container.appendChild(detailBtn);
+    toolRow.appendChild(detailBtn);
 
-    // 清除橡皮擦
     const eraseBtn = document.createElement('button');
     eraseBtn.type = 'button';
     eraseBtn.className = 'brush-chip tool-chip' + (activeBrush === '__ERASE__' ? ' active' : '');
@@ -305,15 +325,16 @@
       updateBrushHint();
       renderBrushPalette();
     });
-    container.appendChild(eraseBtn);
+    toolRow.appendChild(eraseBtn);
 
-    // 管理班別（補齊 4x3 網格最後一格）
     const manageBtn = document.createElement('button');
     manageBtn.type = 'button';
     manageBtn.className = 'brush-chip tool-chip';
     manageBtn.textContent = '管理';
     manageBtn.addEventListener('click', openShiftManager);
-    container.appendChild(manageBtn);
+    toolRow.appendChild(manageBtn);
+
+    container.appendChild(toolRow);
 
     updateBrushHint();
   }

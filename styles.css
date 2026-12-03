@@ -327,8 +327,13 @@ html, body {
 }
 
 .brush-palette {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.brush-row {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
   gap: 5px;
 }
 
@@ -337,8 +342,8 @@ html, body {
   height: 30px;
   border: 1.5px solid transparent;
   border-radius: 7px;
-  padding: 0 2px;
-  font-size: 0.74rem;
+  padding: 0 4px;
+  font-size: 0.76rem;
   font-weight: 700;
   color: #FFFFFF;
   cursor: pointer;
