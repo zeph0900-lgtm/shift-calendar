@@ -1199,22 +1199,75 @@
     }
   }
 
-  /* ================= 產生整月班表圖片並分享／下載 ================= */
+  /* ================= 產生整月班表圖片（直式手機質感比例） ================= */
   async function shareMonthAsImage() {
     const firstDay = new Date(viewYear, viewMonth, 1).getDay();
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
     const totalCells = firstDay + daysInMonth;
     const rows = Math.ceil(totalCells / 7);
 
+    // 預先統計各班別天數，計算底部膠囊需要幾行
+    const counts = {};
+    let recallCount = 0;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const ent = state.entries[ds];
+      if (!ent || !ent.shiftId) continue;
+      const sh = getShiftById(ent.shiftId);
+      if (!sh) continue;
+      counts[sh.id] = (counts[sh.id] || 0) + 1;
+      if (ent.isRecall) recallCount++;
+    }
+
+    const summaryItems = [];
+    state.shifts.forEach((s) => {
+      if (counts[s.id]) summaryItems.push({ color: s.color, text: `${s.name}：${counts[s.id]}天` });
+    });
+    if (recallCount > 0) {
+      summaryItems.push({ color: '#DC2626', text: `停休：${recallCount}天` });
+    }
+
     const scale = 2;
-    const width = 760;
-    const pad = 28;
-    const headerH = 82;
-    const weekH = 38;
-    const cellH = 86;
+    const width = 520; // 手機直式修長比例（2x 輸出 1040px 超清晰）
+    const pad = 20;
+    const cardW = width - pad * 2;
+    const headerH = 66;
+    const weekH = 34;
+    const cellH = 84;
     const gridH = rows * cellH;
-    const footerH = 74;
-    const height = pad + headerH + weekH + gridH + footerH + pad;
+
+    // 先建立暫存 canvas 測量膠囊換行高度
+    const measureCtx = document.createElement('canvas').getContext('2d');
+    measureCtx.font = '700 13px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    const chipGapX = 8;
+    const chipGapY = 8;
+    const chipH = 28;
+    const innerPadX = 16;
+    const maxRowW = cardW - innerPadX * 2;
+    const chipRows = [];
+    let curRow = [];
+    let curW = 0;
+
+    summaryItems.forEach((item) => {
+      const chipW = Math.ceil(measureCtx.measureText(item.text).width) + 32;
+      if (curRow.length && curW + chipGapX + chipW > maxRowW) {
+        chipRows.push(curRow);
+        curRow = [{ ...item, w: chipW }];
+        curW = chipW;
+      } else {
+        curRow.push({ ...item, w: chipW });
+        curW += (curRow.length > 1 ? chipGapX : 0) + chipW;
+      }
+    });
+    if (curRow.length) chipRows.push(curRow);
+
+    const footerPadY = 16;
+    const footerH = chipRows.length
+      ? footerPadY * 2 + chipRows.length * chipH + (chipRows.length - 1) * chipGapY
+      : 54;
+
+    const cardH = headerH + weekH + gridH + footerH;
+    const height = pad * 2 + cardH;
 
     const canvas = document.createElement('canvas');
     canvas.width = width * scale;
@@ -1222,55 +1275,66 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(scale, scale);
 
-    // 背景
-    ctx.fillStyle = '#F8FAFC';
+    // 柔和淺灰藍背景
+    ctx.fillStyle = '#EEF2F7';
     ctx.fillRect(0, 0, width, height);
 
-    // 卡片外框
+    // 主卡片（含細緻陰影）
     const cardX = pad;
     const cardY = pad;
-    const cardW = width - pad * 2;
-    const cardH = height - pad * 2;
-    drawRoundRect(ctx, cardX, cardY, cardW, cardH, 20, '#FFFFFF', '#E2E8F0');
-
-    // 頂部標題列
     ctx.save();
-    drawRoundRectPath(ctx, cardX, cardY, cardW, headerH, 20);
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.10)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    drawRoundRect(ctx, cardX, cardY, cardW, cardH, 18, '#FFFFFF');
+    ctx.restore();
+    drawRoundRect(ctx, cardX, cardY, cardW, cardH, 18, null, '#E2E8F0');
+
+    // 頂部深藍漸層標題列
+    ctx.save();
+    drawRoundRectPath(ctx, cardX, cardY, cardW, cardH, 18);
     ctx.clip();
+
     const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + headerH);
     grad.addColorStop(0, '#1E3A8A');
     grad.addColorStop(1, '#172554');
     ctx.fillStyle = grad;
     ctx.fillRect(cardX, cardY, cardW, headerH);
-    ctx.restore();
-    // 補齊標題列下方直角
-    ctx.fillStyle = '#1E3A8A';
-    ctx.fillRect(cardX, cardY + headerH - 18, cardW, 18);
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 28px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    ctx.font = '700 24px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`${viewYear} 年 ${viewMonth + 1} 月 班表`, cardX + 24, cardY + headerH / 2);
+    ctx.fillText(`${viewYear}年${viewMonth + 1}月`, cardX + 20, cardY + headerH / 2 + 1);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.font = '600 14px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('班表', cardX + cardW - 20, cardY + headerH / 2 + 1);
 
     // 星期列
     const weekY = cardY + headerH;
     const colW = cardW / 7;
-    ctx.fillStyle = '#F1F5F9';
+    ctx.fillStyle = '#F8FAFC';
     ctx.fillRect(cardX, weekY, cardW, weekH);
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cardX, weekY + weekH);
+    ctx.lineTo(cardX + cardW, weekY + weekH);
+    ctx.stroke();
+
     const weekLabels = ['日', '一', '二', '三', '四', '五', '六'];
-    ctx.font = '700 16px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    ctx.font = '700 14px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     weekLabels.forEach((w, idx) => {
-      ctx.fillStyle = idx === 0 ? '#DC2626' : idx === 6 ? '#2563EB' : '#475569';
+      ctx.fillStyle = idx === 0 ? '#DC2626' : idx === 6 ? '#2563EB' : '#64748B';
       ctx.fillText(w, cardX + colW * idx + colW / 2, weekY + weekH / 2);
     });
 
-    // 格線與日期
+    // 月曆格線與日期
     const gridY = weekY + weekH;
-    const counts = {};
-    let recallCount = 0;
-
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < 7; c++) {
         const cellIdx = r * 7 + c;
@@ -1278,65 +1342,89 @@
         const x = cardX + c * colW;
         const y = gridY + r * cellH;
 
-        ctx.strokeStyle = '#E2E8F0';
+        if (day < 1 || day > daysInMonth) {
+          ctx.fillStyle = '#FAFBFC';
+          ctx.fillRect(x, y, colW, cellH);
+        }
+
+        ctx.strokeStyle = '#F1F5F9';
         ctx.lineWidth = 1;
         ctx.strokeRect(x, y, colW, cellH);
 
-        if (day < 1 || day > daysInMonth) {
-          ctx.fillStyle = '#FAFBFC';
-          ctx.fillRect(x + 0.5, y + 0.5, colW - 1, cellH - 1);
-          continue;
-        }
+        if (day < 1 || day > daysInMonth) continue;
 
         const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const entry = state.entries[dateStr];
         const shift = entry ? getShiftById(entry.shiftId) : null;
 
         // 日期數字
-        ctx.font = '700 15px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+        ctx.font = '700 14px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillStyle = c === 0 ? '#DC2626' : c === 6 ? '#2563EB' : '#0F172A';
-        ctx.fillText(String(day), x + 8, y + 7);
+        ctx.fillText(String(day), x + 7, y + 7);
 
         // 停休角標
         if (entry && entry.isRecall) {
-          recallCount++;
-          drawRoundRect(ctx, x + colW - 26, y + 6, 20, 18, 4, '#DC2626');
+          drawRoundRect(ctx, x + colW - 23, y + 6, 17, 16, 4, '#DC2626');
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 11px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+          ctx.font = '700 10px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('停', x + colW - 16, y + 15.5);
+          ctx.fillText('停', x + colW - 14.5, y + 14.5);
         }
 
-        // 班別色塊
+        // 班別色塊膠囊
         if (shift) {
-          counts[shift.id] = (counts[shift.id] || 0) + 1;
-          drawRoundRect(ctx, x + 7, y + 32, colW - 14, 34, 8, shift.color);
+          drawRoundRect(ctx, x + 5, y + 32, colW - 10, 32, 8, shift.color);
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 15px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+          ctx.font = '700 13px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(shift.short || shift.name, x + colW / 2, y + 49);
+          ctx.fillText(shift.short || shift.name, x + colW / 2, y + 48.5);
         }
       }
     }
 
-    // 底部統計列
+    // 底部統計膠囊區
     const footY = gridY + gridH;
-    const summaryParts = [];
-    state.shifts.forEach((s) => {
-      if (counts[s.id]) summaryParts.push(`${s.name} ${counts[s.id]}天`);
-    });
-    if (recallCount > 0) summaryParts.push(`停休 ${recallCount}天`);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(cardX, footY, cardW, footerH);
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.beginPath();
+    ctx.moveTo(cardX, footY);
+    ctx.lineTo(cardX + cardW, footY);
+    ctx.stroke();
 
-    ctx.fillStyle = '#475569';
-    ctx.font = '600 14px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    const summaryText = summaryParts.length ? `本月統計：${summaryParts.join('  ｜  ')}` : '本月尚未排班';
-    ctx.fillText(summaryText, cardX + 20, footY + footerH / 2, cardW - 40);
+    if (chipRows.length) {
+      chipRows.forEach((rowItems, rIdx) => {
+        let cx = cardX + innerPadX;
+        const cy = footY + footerPadY + rIdx * (chipH + chipGapY);
+        rowItems.forEach((item) => {
+          drawRoundRect(ctx, cx, cy, item.w, chipH, 14, '#FFFFFF', '#E2E8F0');
+          // 小色點
+          ctx.beginPath();
+          ctx.arc(cx + 12, cy + chipH / 2, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = item.color;
+          ctx.fill();
+          // 文字
+          ctx.fillStyle = '#0F172A';
+          ctx.font = '700 13px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(item.text, cx + 22, cy + chipH / 2 + 0.5);
+          cx += item.w + chipGapX;
+        });
+      });
+    } else {
+      ctx.fillStyle = '#64748B';
+      ctx.font = '600 13px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('本月尚未排班', cardX + cardW / 2, footY + footerH / 2);
+    }
+
+    ctx.restore();
 
     const fileName = `班表_${viewYear}-${String(viewMonth + 1).padStart(2, '0')}.png`;
     canvas.toBlob(async (blob) => {
