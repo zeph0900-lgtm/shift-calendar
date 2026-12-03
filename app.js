@@ -5,13 +5,15 @@
 
   const DEFAULT_SHIFTS = [
     { id: 'work_0820', name: '08-20', short: '上班', category: 'work', start: '08:00', end: '20:00', overnight: false, otHours: 4, color: '#2563EB' },
-    { id: 'work_0818', name: '08-18', short: '08-18', category: 'work', start: '08:00', end: '18:00', overnight: false, otHours: 2, color: '#0284C7' },
-    { id: 'work_0816', name: '08-16', short: '08-16', category: 'work', start: '08:00', end: '16:00', overnight: false, otHours: 0, color: '#0D9488' },
+    { id: 'work_0818', name: '08-18', short: '08-18', category: 'work', start: '08:00', end: '18:00', overnight: false, otHours: 2, color: '#1E3A8A' },
+    { id: 'work_0816', name: '08-16', short: '08-16', category: 'work', start: '08:00', end: '16:00', overnight: false, otHours: 0, color: '#0EA5E9' },
     { id: 'work_2008', name: '20-08', short: '20-08', category: 'work', start: '20:00', end: '08:00', overnight: true, otHours: 4, color: '#7C3AED' },
-    { id: 'work_half', name: '半天', short: '半天', category: 'work', start: '08:00', end: '12:00', overnight: false, otHours: 0, color: '#EA580C' },
+    { id: 'work_half', name: '半天', short: '半天', category: 'work', start: '08:00', end: '12:00', overnight: false, otHours: 0, color: '#60A5FA' },
+    { id: 'work_train', name: '常訓', short: '常訓', category: 'work', start: '08:00', end: '17:00', overnight: false, otHours: 0, color: '#475569' },
+    { id: 'work_trip', name: '出差', short: '出差', category: 'work', start: '08:00', end: '17:00', overnight: false, otHours: 0, color: '#0369A1' },
     { id: 'off_rotate', name: '輪休', short: '輪休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#16A34A' },
-    { id: 'off_leave', name: '休假', short: '休假', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#059669' },
-    { id: 'off_comp', name: '補休', short: '補休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#D97706' }
+    { id: 'off_leave', name: '休假', short: '休假', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#EA580C' },
+    { id: 'off_comp', name: '補休', short: '補休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#CA8A04' }
   ];
 
   const todayDate = new Date();
@@ -95,10 +97,41 @@
           shifts.splice(idxHalf, 0, nightItem);
         }
 
+        // 自動補齊「常訓」與「出差」（若使用者未自行建立同名班別）
+        ['work_train', 'work_trip'].forEach((defId) => {
+          const defObj = DEFAULT_SHIFTS.find((s) => s.id === defId);
+          if (!defObj) return;
+          const exists = shifts.some((s) => s.id === defId || s.name === defObj.name);
+          if (!exists) {
+            const firstOffIdx = shifts.findIndex((s) => s.category === 'off');
+            if (firstOffIdx >= 0) {
+              shifts.splice(firstOffIdx, 0, structuredClone(defObj));
+            } else {
+              shifts.push(structuredClone(defObj));
+            }
+          }
+        });
+
+        const settingsObj = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+
+        // 一次性升級套用高辨識度「冷藍系上班＋暖色系放假」配色
+        if (!settingsObj.colorThemeV4) {
+          const defaultColorMap = new Map(DEFAULT_SHIFTS.map((s) => [s.id, s.color]));
+          const defaultNameColorMap = new Map(DEFAULT_SHIFTS.map((s) => [s.name, s.color]));
+          shifts.forEach((s) => {
+            if (defaultColorMap.has(s.id)) {
+              s.color = defaultColorMap.get(s.id);
+            } else if (defaultNameColorMap.has(s.name)) {
+              s.color = defaultNameColorMap.get(s.name);
+            }
+          });
+          settingsObj.colorThemeV4 = true;
+        }
+
         return {
           shifts,
           entries,
-          settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+          settings: settingsObj,
           dirtyMonths: parsed.dirtyMonths && typeof parsed.dirtyMonths === 'object' ? parsed.dirtyMonths : {}
         };
       }
@@ -730,7 +763,48 @@
   }
 
   /* ================= 班別管理（自由新增／編輯／刪除） ================= */
+  function populate24hTimeSelects() {
+    const startSel = document.getElementById('shiftStart');
+    const endSel = document.getElementById('shiftEnd');
+    if (startSel.options.length > 0) return;
+
+    for (let h = 0; h < 24; h++) {
+      for (const m of ['00', '30']) {
+        const val = `${String(h).padStart(2, '0')}:${m}`;
+        startSel.appendChild(new Option(val, val));
+        endSel.appendChild(new Option(val, val));
+      }
+    }
+  }
+
+  function ensureTimeOption(sel, val) {
+    if (!val) return;
+    const exists = Array.from(sel.options).some((o) => o.value === val);
+    if (!exists) {
+      sel.appendChild(new Option(val, val));
+    }
+    sel.value = val;
+  }
+
+  function restoreDefaultColors() {
+    if (!confirm('要將內建班別還原成原本的預設顏色嗎？（不會影響你新增的班別與已排好的班表）')) return;
+    const defaultMap = new Map(DEFAULT_SHIFTS.map((s) => [s.id, s.color]));
+    const defaultNameMap = new Map(DEFAULT_SHIFTS.map((s) => [s.name, s.color]));
+    state.shifts.forEach((s) => {
+      if (defaultMap.has(s.id)) {
+        s.color = defaultMap.get(s.id);
+      } else if (defaultNameMap.has(s.name)) {
+        s.color = defaultNameMap.get(s.name);
+      }
+    });
+    saveState();
+    renderShiftList();
+    renderAll();
+    showToast('已還原內建班別的預設顏色！');
+  }
+
   function openShiftManager() {
+    populate24hTimeSelects();
     resetShiftForm();
     renderShiftList();
     openModal('shiftModal');
@@ -744,8 +818,8 @@
       const item = document.createElement('div');
       item.className = 'shift-item';
       const subText = s.category === 'off'
-        ? '休假類（全天事件）'
-        : `${s.start}–${s.end}${s.overnight ? ' (跨日)' : ''}｜預設超勤 ${s.otHours}h`;
+        ? '全天休假'
+        : `${s.start}–${s.end}｜超勤${s.otHours}h`;
 
       item.innerHTML = `
         <div class="shift-item-info">
@@ -774,8 +848,8 @@
     document.getElementById('shiftShort').value = s.short;
     document.getElementById('shiftCategory').value = s.category;
     document.getElementById('shiftColor').value = s.color;
-    document.getElementById('shiftStart').value = s.start || '08:00';
-    document.getElementById('shiftEnd').value = s.end || '20:00';
+    ensureTimeOption(document.getElementById('shiftStart'), s.start || '08:00');
+    ensureTimeOption(document.getElementById('shiftEnd'), s.end || '20:00');
     document.getElementById('shiftOvernight').checked = !!s.overnight;
     document.getElementById('shiftOtHours').value = s.otHours ?? 0;
     document.getElementById('workTimeFields').classList.toggle('hidden', s.category === 'off');
@@ -1601,6 +1675,7 @@
     });
     document.getElementById('btnSaveShift').addEventListener('click', saveShiftFromForm);
     document.getElementById('btnResetShiftForm').addEventListener('click', resetShiftForm);
+    document.getElementById('btnResetDefaultColors').addEventListener('click', restoreDefaultColors);
 
     // 設定彈窗
     document.getElementById('btnSaveSettings').addEventListener('click', saveSettings);

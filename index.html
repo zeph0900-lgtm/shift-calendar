@@ -9,7 +9,7 @@
   <title>班表小幫手</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=30" />
+  <link rel="stylesheet" href="./styles.css?v=36" />
 </head>
 <body>
   <div class="app-shell">
@@ -191,24 +191,27 @@
         <div id="workTimeFields">
           <div class="form-row">
             <div class="form-group">
-              <label for="shiftStart">開始時間</label>
-              <input type="time" id="shiftStart" class="form-control" value="08:00" />
+              <label for="shiftStart">開始時間（24時制）</label>
+              <select id="shiftStart" class="form-control"></select>
             </div>
             <div class="form-group">
-              <label for="shiftEnd">結束時間</label>
-              <input type="time" id="shiftEnd" class="form-control" value="20:00" />
+              <label for="shiftEnd">結束時間（24時制）</label>
+              <select id="shiftEnd" class="form-control"></select>
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
               <label class="checkbox-row">
                 <input type="checkbox" id="shiftOvernight" />
-                <span>跨日班別（結束時間為隔天，如 20:00–08:00）</span>
+                <span>跨日班別</span>
               </label>
             </div>
             <div class="form-group">
-              <label for="shiftOtHours">預設超勤時數（小時）</label>
-              <input type="number" id="shiftOtHours" class="form-control" min="0" max="24" step="0.5" value="4" />
+              <label for="shiftOtHours">超勤時數</label>
+              <div class="input-unit-wrap">
+                <input type="number" id="shiftOtHours" class="form-control" min="0" max="24" step="0.5" value="4" />
+                <span class="input-unit">時</span>
+              </div>
             </div>
           </div>
         </div>
@@ -219,7 +222,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <span class="help-text">可自由新增或修改班別與顏色</span>
+        <button id="btnResetDefaultColors" class="btn btn-secondary btn-sm" type="button">還原預設顏色</button>
         <button class="btn btn-ghost" data-close="shiftModal">關閉</button>
       </div>
     </div>
@@ -383,6 +386,6 @@
   <!-- Toast 提示 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=30"></script>
+  <script src="./app.js?v=36"></script>
 </body>
 </html>
