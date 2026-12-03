@@ -4,16 +4,16 @@
   const STORAGE_KEY = 'shift_calendar_app_v1';
 
   const DEFAULT_SHIFTS = [
-    { id: 'work_0820', name: '08-20', short: '上班', category: 'work', start: '08:00', end: '20:00', overnight: false, otHours: 4, color: '#2B5EA7' },
-    { id: 'work_0818', name: '08-18', short: '08-18', category: 'work', start: '08:00', end: '18:00', overnight: false, otHours: 2, color: '#1E325C' },
-    { id: 'work_0816', name: '08-16', short: '08-16', category: 'work', start: '08:00', end: '16:00', overnight: false, otHours: 0, color: '#3E8EDE' },
-    { id: 'work_2008', name: '20-08', short: '20-08', category: 'work', start: '20:00', end: '08:00', overnight: true, otHours: 4, color: '#6D4C9F' },
-    { id: 'work_half', name: '半天', short: '半天', category: 'work', start: '08:00', end: '12:00', overnight: false, otHours: 0, color: '#76A9FA' },
-    { id: 'work_train', name: '常訓', short: '常訓', category: 'work', start: '08:00', end: '17:00', overnight: false, otHours: 0, color: '#5C6B7A' },
-    { id: 'work_trip', name: '出差', short: '出差', category: 'work', start: '08:00', end: '17:00', overnight: false, otHours: 0, color: '#8B6B52' },
-    { id: 'off_rotate', name: '輪休', short: '輪休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#2E8B57' },
-    { id: 'off_leave', name: '休假', short: '休假', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#D96B43' },
-    { id: 'off_comp', name: '補休', short: '補休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#C69214' }
+    { id: 'work_0820', name: '08-20', short: '上班', category: 'work', start: '08:00', end: '20:00', overnight: false, otHours: 4, color: '#3B7DDD' },
+    { id: 'work_0818', name: '08-18', short: '08-18', category: 'work', start: '08:00', end: '18:00', overnight: false, otHours: 2, color: '#2A4478' },
+    { id: 'work_0816', name: '08-16', short: '08-16', category: 'work', start: '08:00', end: '16:00', overnight: false, otHours: 0, color: '#2A9EB0' },
+    { id: 'work_2008', name: '20-08', short: '20-08', category: 'work', start: '20:00', end: '08:00', overnight: true, otHours: 4, color: '#8261B8' },
+    { id: 'work_half', name: '半天', short: '半天', category: 'work', start: '08:00', end: '12:00', overnight: false, otHours: 0, color: '#7DA6F8' },
+    { id: 'work_train', name: '常訓', short: '常訓', category: 'work', start: '08:00', end: '17:00', overnight: false, otHours: 0, color: '#6E7F91' },
+    { id: 'work_trip', name: '出差', short: '出差', category: 'work', start: '08:00', end: '17:00', overnight: false, otHours: 0, color: '#A17E63' },
+    { id: 'off_rotate', name: '輪休', short: '輪休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#36A368' },
+    { id: 'off_leave', name: '休假', short: '休假', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#E87B54' },
+    { id: 'off_comp', name: '補休', short: '補休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#D9A426' }
   ];
 
   const todayDate = new Date();
@@ -114,8 +114,8 @@
 
         const settingsObj = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
 
-        // 一次性升級套用莫蘭迪低飽和質感配色
-        if (!settingsObj.colorThemeV9) {
+        // 一次性升級套用提亮版莫蘭迪質感配色
+        if (!settingsObj.colorThemeV11) {
           const defaultColorMap = new Map(DEFAULT_SHIFTS.map((s) => [s.id, s.color]));
           const defaultNameColorMap = new Map(DEFAULT_SHIFTS.map((s) => [s.name, s.color]));
           shifts.forEach((s) => {
@@ -125,7 +125,7 @@
               s.color = defaultNameColorMap.get(s.name);
             }
           });
-          settingsObj.colorThemeV9 = true;
+          settingsObj.colorThemeV11 = true;
         }
 
         return {
