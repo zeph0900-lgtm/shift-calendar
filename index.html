@@ -28,14 +28,14 @@
 
     <!-- 快速動作列 -->
     <section class="action-bar">
-      <button id="btnApplyPattern" class="action-btn action-secondary" title="依設定的做4休2規則套用本月">
-        <span>⚡ 套用 4休2</span>
+      <button id="btnApplyPattern" class="action-btn action-secondary" title="依設定的輪班規則一鍵排好本月預設班表">
+        <span>一鍵排班</span>
       </button>
-      <button id="btnFillDefault" class="action-btn action-secondary" title="將本月空白日填入預設 08-20">
-        <span>📋 填 08-20</span>
+      <button id="btnShareImage" class="action-btn action-secondary" title="產生本月班表圖片並分享或下載">
+        <span>圖片分享</span>
       </button>
       <button id="btnSyncCalendar" class="action-btn action-primary" title="將本月班表同步至 Google 日曆副日曆">
-        <span id="syncBtnText">☁️ 同步 Google 日曆</span>
+        <span id="syncBtnText">同步日曆</span>
         <span id="dirtyBadge" class="badge hidden">未同步</span>
       </button>
     </section>
@@ -57,8 +57,7 @@
     <!-- 畫筆工具列（選班別後直接點擊或滑動日期） -->
     <section class="brush-section">
       <div class="brush-header">
-        <span id="brushHint" class="brush-hint">🎨 畫筆模式：點選下方班別，直接點擊或滑過日期塗色</span>
-        <button id="btnManageShifts" class="text-btn">＋ 管理班別</button>
+        <span id="brushHint" class="brush-hint">檢視模式：點日期查看備註，點下方班別開啟畫筆</span>
       </div>
       <div id="brushPalette" class="brush-palette"></div>
     </section>
@@ -109,6 +108,19 @@
           <select id="dayShiftSelect" class="form-control"></select>
         </div>
 
+        <div class="form-row">
+          <div class="form-group">
+            <label class="checkbox-row">
+              <input type="checkbox" id="dayRecallCheck" />
+              <span>🚨 本日為停休（日曆加註「停休」）</span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label for="dayCustomTime">自訂時間（選填，如停半天改 14:00-18:00）</label>
+            <input type="text" id="dayCustomTime" class="form-control" placeholder="例如 14:00-18:00" />
+          </div>
+        </div>
+
         <div class="form-group">
           <label class="checkbox-row">
             <input type="checkbox" id="dayCustomOtCheck" />
@@ -117,15 +129,9 @@
         </div>
 
         <div id="dayCustomOtBox" class="sub-box hidden">
-          <div class="form-row">
-            <div class="form-group">
-              <label for="dayCustomOtHours">當日實報超勤（小時）</label>
-              <input type="number" id="dayCustomOtHours" class="form-control" min="0" max="24" step="0.5" placeholder="例如 12" />
-            </div>
-            <div class="form-group">
-              <label for="dayCustomTime">自訂時間（選填，寫入日曆）</label>
-              <input type="text" id="dayCustomTime" class="form-control" placeholder="例如 08:00-20:00" />
-            </div>
+          <div class="form-group">
+            <label for="dayCustomOtHours">當日實報超勤（小時）</label>
+            <input type="number" id="dayCustomOtHours" class="form-control" min="0" max="24" step="0.5" placeholder="例如 12" />
           </div>
           <p class="help-text">勾選後，當日超勤將以此實報時數計算（不受每日 4 小時一般上限限制）。</p>
         </div>

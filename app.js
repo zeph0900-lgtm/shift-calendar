@@ -7,8 +7,8 @@
     { id: 'work_0820', name: '08-20', short: '08-20', category: 'work', start: '08:00', end: '20:00', overnight: false, otHours: 4, color: '#2563EB' },
     { id: 'work_0818', name: '08-18', short: '08-18', category: 'work', start: '08:00', end: '18:00', overnight: false, otHours: 2, color: '#0284C7' },
     { id: 'work_0816', name: '08-16', short: '08-16', category: 'work', start: '08:00', end: '16:00', overnight: false, otHours: 0, color: '#0D9488' },
-    { id: 'work_2008', name: '夜班 20-08', short: '夜20-08', category: 'work', start: '20:00', end: '08:00', overnight: true, otHours: 4, color: '#7C3AED' },
-    { id: 'work_recall', name: '停休', short: '停休', category: 'work', start: '08:00', end: '20:00', overnight: false, otHours: 4, color: '#DC2626' },
+    { id: 'work_2008', name: '20-08', short: '20-08', category: 'work', start: '20:00', end: '08:00', overnight: true, otHours: 4, color: '#7C3AED' },
+    { id: 'work_half', name: '半天', short: '半天', category: 'work', start: '08:00', end: '12:00', overnight: false, otHours: 0, color: '#EA580C' },
     { id: 'off_rotate', name: '輪休', short: '輪休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#16A34A' },
     { id: 'off_leave', name: '休假', short: '休假', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#059669' },
     { id: 'off_comp', name: '補休', short: '補休', category: 'off', start: '', end: '', overnight: false, otHours: 0, color: '#D97706' }
@@ -42,7 +42,7 @@
   let state = loadState();
   let viewYear = todayDate.getFullYear();
   let viewMonth = todayDate.getMonth(); // 0-11
-  let activeBrush = 'work_0820'; // shiftId | '__DETAIL__' | '__ERASE__'
+  let activeBrush = null; // null(檢視模式) | shiftId | '__DETAIL__' | '__ERASE__'
   let isPainting = false;
   let lastPaintedKey = null;
   let activeDetailDateKey = null;
@@ -53,9 +53,48 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
+        let shifts = Array.isArray(parsed.shifts) && parsed.shifts.length ? parsed.shifts : structuredClone(DEFAULT_SHIFTS);
+        const entries = parsed.entries && typeof parsed.entries === 'object' ? parsed.entries : {};
+
+        // 向下相容遷移：將舊版獨立「停休」班別轉成停休印章，並補上「半天 4h」
+        if (shifts.some((s) => s.id === 'work_recall')) {
+          shifts = shifts.filter((s) => s.id !== 'work_recall');
+          Object.keys(entries).forEach((k) => {
+            if (entries[k] && entries[k].shiftId === 'work_recall') {
+              entries[k].shiftId = 'work_0820';
+              entries[k].isRecall = true;
+            }
+          });
+        }
+        if (!shifts.some((s) => s.id === 'work_half')) {
+          const halfShift = DEFAULT_SHIFTS.find((s) => s.id === 'work_half');
+          const insertIdx = Math.min(4, shifts.length);
+          shifts.splice(insertIdx, 0, structuredClone(halfShift));
+        } else {
+          shifts.forEach((s) => {
+            if (s.id === 'work_half' && (s.name === '半天 4h' || s.short === '半天4h')) {
+              s.name = '半天';
+              s.short = '半天';
+            }
+          });
+        }
+        // 統一將 20-08 名稱精簡並排在半天前面，讓第一排對齊四個時間班別
+        shifts.forEach((s) => {
+          if (s.id === 'work_2008' && (s.name === '夜班 20-08' || s.short === '夜20-08')) {
+            s.name = '20-08';
+            s.short = '20-08';
+          }
+        });
+        const idxHalf = shifts.findIndex((s) => s.id === 'work_half');
+        const idxNight = shifts.findIndex((s) => s.id === 'work_2008');
+        if (idxHalf >= 0 && idxNight > idxHalf) {
+          const [nightItem] = shifts.splice(idxNight, 1);
+          shifts.splice(idxHalf, 0, nightItem);
+        }
+
         return {
-          shifts: Array.isArray(parsed.shifts) && parsed.shifts.length ? parsed.shifts : structuredClone(DEFAULT_SHIFTS),
-          entries: parsed.entries && typeof parsed.entries === 'object' ? parsed.entries : {},
+          shifts,
+          entries,
           settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
           dirtyMonths: parsed.dirtyMonths && typeof parsed.dirtyMonths === 'object' ? parsed.dirtyMonths : {}
         };
@@ -128,9 +167,6 @@
 
   function renderHeader() {
     document.getElementById('monthTitle').textContent = `${viewYear}年${viewMonth + 1}月`;
-    const workDays = state.settings.workDays || 4;
-    const offDays = state.settings.offDays || 2;
-    document.querySelector('#btnApplyPattern span').textContent = `⚡ 套用 ${workDays}休${offDays}`;
   }
 
   function updateDirtyBadge() {
@@ -175,8 +211,16 @@
 
       const indicators = document.createElement('span');
       indicators.className = 'day-indicators';
+      if (entry && entry.isRecall) {
+        const rTag = document.createElement('span');
+        rTag.className = 'recall-tag';
+        rTag.textContent = '停';
+        indicators.appendChild(rTag);
+      }
       if (entry && entry.note && entry.note.trim()) {
-        indicators.textContent = '📝';
+        const noteSpan = document.createElement('span');
+        noteSpan.textContent = '📝';
+        indicators.appendChild(noteSpan);
       }
       top.appendChild(indicators);
       cell.appendChild(top);
@@ -211,28 +255,47 @@
     const container = document.getElementById('brushPalette');
     container.innerHTML = '';
 
-    state.shifts.forEach((shift) => {
+    const workShifts = state.shifts.filter((s) => s.category !== 'off');
+    const offShifts = state.shifts.filter((s) => s.category === 'off');
+
+    const appendShiftBtn = (shift) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'brush-chip' + (activeBrush === shift.id ? ' active' : '');
       btn.style.backgroundColor = shift.color;
-      const otText = shift.category === 'work' && shift.otHours > 0 ? `<small>+${shift.otHours}h</small>` : '';
-      btn.innerHTML = `<span>${escapeHtml(shift.name)}</span>${otText}`;
+      btn.innerHTML = `<span>${escapeHtml(shift.name)}</span>`;
       btn.addEventListener('click', () => {
-        activeBrush = shift.id;
+        activeBrush = activeBrush === shift.id ? null : shift.id;
         updateBrushHint();
         renderBrushPalette();
       });
       container.appendChild(btn);
-    });
+    };
 
-    // 詳情 / 備註模式
+    // 第 1 排：上班班別 ＋ 停休
+    workShifts.forEach(appendShiftBtn);
+
+    const recallBtn = document.createElement('button');
+    recallBtn.type = 'button';
+    recallBtn.className = 'brush-chip recall-chip' + (activeBrush === '__RECALL__' ? ' active' : '');
+    recallBtn.textContent = '停休';
+    recallBtn.addEventListener('click', () => {
+      activeBrush = activeBrush === '__RECALL__' ? null : '__RECALL__';
+      updateBrushHint();
+      renderBrushPalette();
+    });
+    container.appendChild(recallBtn);
+
+    // 第 2 排：休假班別 ＋ 備註 / 清除 / 管理
+    offShifts.forEach(appendShiftBtn);
+
+    // 備註 / 詳情模式
     const detailBtn = document.createElement('button');
     detailBtn.type = 'button';
     detailBtn.className = 'brush-chip tool-chip' + (activeBrush === '__DETAIL__' ? ' active' : '');
-    detailBtn.textContent = '📝 備註／實報';
+    detailBtn.textContent = '備註';
     detailBtn.addEventListener('click', () => {
-      activeBrush = '__DETAIL__';
+      activeBrush = activeBrush === '__DETAIL__' ? null : '__DETAIL__';
       updateBrushHint();
       renderBrushPalette();
     });
@@ -242,28 +305,44 @@
     const eraseBtn = document.createElement('button');
     eraseBtn.type = 'button';
     eraseBtn.className = 'brush-chip tool-chip' + (activeBrush === '__ERASE__' ? ' active' : '');
-    eraseBtn.textContent = '🧹 清除';
+    eraseBtn.textContent = '清除';
     eraseBtn.addEventListener('click', () => {
-      activeBrush = '__ERASE__';
+      activeBrush = activeBrush === '__ERASE__' ? null : '__ERASE__';
       updateBrushHint();
       renderBrushPalette();
     });
     container.appendChild(eraseBtn);
+
+    // 管理班別（補齊 4x3 網格最後一格）
+    const manageBtn = document.createElement('button');
+    manageBtn.type = 'button';
+    manageBtn.className = 'brush-chip tool-chip';
+    manageBtn.textContent = '管理';
+    manageBtn.addEventListener('click', openShiftManager);
+    container.appendChild(manageBtn);
 
     updateBrushHint();
   }
 
   function updateBrushHint() {
     const hint = document.getElementById('brushHint');
-    if (activeBrush === '__DETAIL__') {
-      hint.textContent = '📝 詳情模式：點擊日期可寫備註或設定專案實報超勤';
+    const grid = document.getElementById('calendarGrid');
+    const isPaintTool = activeBrush !== null && activeBrush !== '__DETAIL__';
+    grid.classList.toggle('painting-mode', isPaintTool);
+
+    if (activeBrush === null) {
+      hint.textContent = '檢視模式：點日期查看備註，點下方班別開啟畫筆';
+    } else if (activeBrush === '__RECALL__') {
+      hint.textContent = '停休模式：點日期標記或取消「停休」（再點一次退出）';
+    } else if (activeBrush === '__DETAIL__') {
+      hint.textContent = '備註模式：點日期編輯備註、自訂時間或專案實報';
     } else if (activeBrush === '__ERASE__') {
-      hint.textContent = '🧹 清除模式：點擊或滑過日期即可清除班別';
+      hint.textContent = '清除模式：點選或滑過日期清除班別（再點一次退出）';
     } else {
       const s = getShiftById(activeBrush);
       hint.textContent = s
-        ? `🎨 畫筆「${s.name}」：點擊或滑過多天塗色（雙擊開備註）`
-        : '🎨 畫筆模式：點選下方班別開始排班';
+        ? `畫筆「${s.name}」：點選或滑過多天塗色（再點一次退出）`
+        : '檢視模式：點下方班別開啟畫筆';
     }
   }
 
@@ -272,6 +351,25 @@
     if (!dateStr) return;
     if (activeBrush === '__DETAIL__') {
       openDayModal(dateStr);
+      return;
+    }
+
+    if (activeBrush === '__RECALL__') {
+      const existing = state.entries[dateStr] || {};
+      const curShift = existing.shiftId ? getShiftById(existing.shiftId) : null;
+      const nextRecall = !existing.isRecall;
+      // 若原本是休假或空白日，蓋上停休時自動改為預設上班班別（08-20），之後也可自由改塗 8-16 / 半天4h
+      const nextShiftId = nextRecall && (!curShift || curShift.category === 'off')
+        ? (state.settings.defaultWorkShiftId || 'work_0820')
+        : existing.shiftId;
+      state.entries[dateStr] = {
+        ...existing,
+        shiftId: nextShiftId,
+        isRecall: nextRecall
+      };
+      markMonthDirty(viewYear, viewMonth);
+      renderCalendar();
+      renderStats();
       return;
     }
 
@@ -288,9 +386,12 @@
     const existing = state.entries[dateStr] || {};
     if (existing.shiftId === activeBrush) return;
 
+    const targetShift = getShiftById(activeBrush);
     state.entries[dateStr] = {
       ...existing,
-      shiftId: activeBrush
+      shiftId: activeBrush,
+      // 改成休假類時自動取消停休標記；改成其他上班時段（如 8-16、半天4h）則保留原本停休標記
+      isRecall: targetShift && targetShift.category === 'off' ? false : !!existing.isRecall
     };
     markMonthDirty(viewYear, viewMonth);
     renderCalendar();
@@ -304,7 +405,7 @@
       const cell = e.target.closest('.day-cell[data-date]');
       if (!cell) return;
       const dateStr = cell.dataset.date;
-      if (activeBrush === '__DETAIL__') {
+      if (activeBrush === null || activeBrush === '__DETAIL__') {
         openDayModal(dateStr);
         return;
       }
@@ -428,6 +529,7 @@
 
     let totalOtHours = 0;
     let customOtHoursSum = 0;
+    let recallDays = 0;
     const shiftCounts = {};
 
     for (let day = 1; day <= daysInMonth; day++) {
@@ -439,6 +541,7 @@
       if (!shift) continue;
 
       shiftCounts[shift.id] = (shiftCounts[shift.id] || 0) + 1;
+      if (entry.isRecall) recallDays++;
 
       if (entry.customOtEnabled && entry.customOtHours !== '' && entry.customOtHours != null) {
         const hrs = Math.max(0, Number(entry.customOtHours) || 0);
@@ -496,8 +599,15 @@
         chipsContainer.appendChild(chip);
       }
     });
+    if (recallDays > 0) {
+      hasAny = true;
+      const rChip = document.createElement('span');
+      rChip.className = 'summary-chip';
+      rChip.innerHTML = `<span class="dot" style="background:#DC2626"></span>🚨 停休：<strong>${recallDays} 天</strong>`;
+      chipsContainer.appendChild(rChip);
+    }
     if (!hasAny) {
-      chipsContainer.innerHTML = `<span class="help-text">本月尚未排班，可按上方「⚡ 套用 4休2」或直接用畫筆點選日期。</span>`;
+      chipsContainer.innerHTML = `<span class="help-text">本月尚未排班，可按上方「一鍵排班」或直接用畫筆點選日期。</span>`;
     }
   }
 
@@ -584,6 +694,7 @@
     });
     sel.value = entry.shiftId || '';
 
+    document.getElementById('dayRecallCheck').checked = !!entry.isRecall;
     const chk = document.getElementById('dayCustomOtCheck');
     chk.checked = !!entry.customOtEnabled;
     document.getElementById('dayCustomOtBox').classList.toggle('hidden', !chk.checked);
@@ -597,16 +708,18 @@
   function saveDayDetail() {
     if (!activeDetailDateKey) return;
     const shiftId = document.getElementById('dayShiftSelect').value;
+    const isRecall = document.getElementById('dayRecallCheck').checked;
     const customOtEnabled = document.getElementById('dayCustomOtCheck').checked;
     const customOtHours = document.getElementById('dayCustomOtHours').value.trim();
     const customTime = document.getElementById('dayCustomTime').value.trim();
     const note = document.getElementById('dayNoteInput').value.trim();
 
-    if (!shiftId && !note && !customOtEnabled) {
+    if (!shiftId && !note && !customOtEnabled && !isRecall) {
       delete state.entries[activeDetailDateKey];
     } else {
       state.entries[activeDetailDateKey] = {
         shiftId,
+        isRecall,
         customOtEnabled,
         customOtHours: customOtEnabled && customOtHours !== '' ? Number(customOtHours) : '',
         customTime,
@@ -740,7 +853,7 @@
     }
     if (!confirm('確定要刪除這個班別嗎？')) return;
     state.shifts = state.shifts.filter((s) => s.id !== id);
-    if (activeBrush === id) activeBrush = state.shifts[0].id;
+    if (activeBrush === id) activeBrush = null;
     saveState();
     renderShiftList();
     renderAll();
@@ -847,26 +960,24 @@
       const shift = getShiftById(entry.shiftId);
       if (!shift) continue;
 
-      const noteLines = [];
-      if (entry.note) noteLines.push(entry.note);
-      if (entry.customOtEnabled && entry.customOtHours !== '') {
-        noteLines.push(`專案／國定假日實報超勤：${entry.customOtHours} 小時`);
-      }
+      // 寫入日曆維持跟班表一致，不額外添加系統註記；僅在使用者有填備註時寫入說明欄
+      const description = entry.note ? entry.note.trim() : '';
+      const eventTitle = entry.isRecall ? `停休 ${shift.name}` : shift.name;
 
       if (shift.category === 'off') {
         events.push({
           date: dateStr,
-          title: shift.name,
+          title: eventTitle,
           allDay: true,
-          description: noteLines.join('\n')
+          description
         });
       } else {
         let startTime = shift.start || '08:00';
         let endTime = shift.end || '20:00';
         let overnight = !!shift.overnight;
 
-        // 若單日有自訂時間（例如 08:00-22:00）
-        if (entry.customOtEnabled && entry.customTime && /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/.test(entry.customTime)) {
+        // 若單日有自訂時間（例如停半天 14:00-18:00 或專案 08:00-22:00）
+        if (entry.customTime && /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/.test(entry.customTime)) {
           const [sT, eT] = entry.customTime.split('-').map((t) => t.trim().padStart(5, '0'));
           startTime = sT;
           endTime = eT;
@@ -876,11 +987,11 @@
         const endDate = overnight ? addDays(dateStr, 1) : dateStr;
         events.push({
           date: dateStr,
-          title: shift.name,
+          title: eventTitle,
           allDay: false,
           startISO: `${dateStr}T${startTime}:00+08:00`,
           endISO: `${endDate}T${endTime}:00+08:00`,
-          description: noteLines.join('\n')
+          description
         });
       }
     }
@@ -934,7 +1045,7 @@
       showToast(`❌ 同步失敗：${err.message}`, 4000);
     } finally {
       btn.disabled = false;
-      txt.textContent = '☁️ 同步 Google 日曆';
+      txt.textContent = '同步日曆';
     }
   }
 
@@ -1052,8 +1163,9 @@
       const shift = getShiftById(entry.shiftId);
       if (!shift) continue;
       const dow = weekNames[new Date(viewYear, viewMonth, day).getDay()];
+      const title = entry.isRecall ? `停休 ${shift.name}` : shift.name;
       const notePart = entry.note ? `（${entry.note}）` : '';
-      lines.push(`${viewMonth + 1}/${day}(${dow}) ${shift.name}${notePart}`);
+      lines.push(`${viewMonth + 1}/${day}(${dow}) ${title}${notePart}`);
     }
 
     if (lines.length === 1) {
@@ -1067,6 +1179,196 @@
       showToast('✅ 已複製本月班表文字，可直接貼到 LINE！');
     } catch {
       prompt('請長按複製以下班表文字：', text);
+    }
+  }
+
+  /* ================= 產生整月班表圖片並分享／下載 ================= */
+  async function shareMonthAsImage() {
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const totalCells = firstDay + daysInMonth;
+    const rows = Math.ceil(totalCells / 7);
+
+    const scale = 2;
+    const width = 760;
+    const pad = 28;
+    const headerH = 82;
+    const weekH = 38;
+    const cellH = 86;
+    const gridH = rows * cellH;
+    const footerH = 74;
+    const height = pad + headerH + weekH + gridH + footerH + pad;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    // 背景
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(0, 0, width, height);
+
+    // 卡片外框
+    const cardX = pad;
+    const cardY = pad;
+    const cardW = width - pad * 2;
+    const cardH = height - pad * 2;
+    drawRoundRect(ctx, cardX, cardY, cardW, cardH, 20, '#FFFFFF', '#E2E8F0');
+
+    // 頂部標題列
+    ctx.save();
+    drawRoundRectPath(ctx, cardX, cardY, cardW, headerH, 20);
+    ctx.clip();
+    const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + headerH);
+    grad.addColorStop(0, '#1E3A8A');
+    grad.addColorStop(1, '#172554');
+    ctx.fillStyle = grad;
+    ctx.fillRect(cardX, cardY, cardW, headerH);
+    ctx.restore();
+    // 補齊標題列下方直角
+    ctx.fillStyle = '#1E3A8A';
+    ctx.fillRect(cardX, cardY + headerH - 18, cardW, 18);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 28px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${viewYear} 年 ${viewMonth + 1} 月 班表`, cardX + 24, cardY + headerH / 2);
+
+    // 星期列
+    const weekY = cardY + headerH;
+    const colW = cardW / 7;
+    ctx.fillStyle = '#F1F5F9';
+    ctx.fillRect(cardX, weekY, cardW, weekH);
+    const weekLabels = ['日', '一', '二', '三', '四', '五', '六'];
+    ctx.font = '700 16px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    ctx.textAlign = 'center';
+    weekLabels.forEach((w, idx) => {
+      ctx.fillStyle = idx === 0 ? '#DC2626' : idx === 6 ? '#2563EB' : '#475569';
+      ctx.fillText(w, cardX + colW * idx + colW / 2, weekY + weekH / 2);
+    });
+
+    // 格線與日期
+    const gridY = weekY + weekH;
+    const counts = {};
+    let recallCount = 0;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < 7; c++) {
+        const cellIdx = r * 7 + c;
+        const day = cellIdx - firstDay + 1;
+        const x = cardX + c * colW;
+        const y = gridY + r * cellH;
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, colW, cellH);
+
+        if (day < 1 || day > daysInMonth) {
+          ctx.fillStyle = '#FAFBFC';
+          ctx.fillRect(x + 0.5, y + 0.5, colW - 1, cellH - 1);
+          continue;
+        }
+
+        const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const entry = state.entries[dateStr];
+        const shift = entry ? getShiftById(entry.shiftId) : null;
+
+        // 日期數字
+        ctx.font = '700 15px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = c === 0 ? '#DC2626' : c === 6 ? '#2563EB' : '#0F172A';
+        ctx.fillText(String(day), x + 8, y + 7);
+
+        // 停休角標
+        if (entry && entry.isRecall) {
+          recallCount++;
+          drawRoundRect(ctx, x + colW - 26, y + 6, 20, 18, 4, '#DC2626');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 11px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('停', x + colW - 16, y + 15.5);
+        }
+
+        // 班別色塊
+        if (shift) {
+          counts[shift.id] = (counts[shift.id] || 0) + 1;
+          drawRoundRect(ctx, x + 7, y + 32, colW - 14, 34, 8, shift.color);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 15px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(shift.short || shift.name, x + colW / 2, y + 49);
+        }
+      }
+    }
+
+    // 底部統計列
+    const footY = gridY + gridH;
+    const summaryParts = [];
+    state.shifts.forEach((s) => {
+      if (counts[s.id]) summaryParts.push(`${s.name} ${counts[s.id]}天`);
+    });
+    if (recallCount > 0) summaryParts.push(`停休 ${recallCount}天`);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 14px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const summaryText = summaryParts.length ? `本月統計：${summaryParts.join('  ｜  ')}` : '本月尚未排班';
+    ctx.fillText(summaryText, cardX + 20, footY + footerH / 2, cardW - 40);
+
+    const fileName = `班表_${viewYear}-${String(viewMonth + 1).padStart(2, '0')}.png`;
+    canvas.toBlob(async (blob) => {
+      if (!blob) {
+        showToast('產生圖片失敗');
+        return;
+      }
+      const file = new File([blob], fileName, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: `${viewYear}年${viewMonth + 1}月班表`,
+            files: [file]
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`已下載班表圖片（${fileName}），可直接傳給家人`);
+    }, 'image/png');
+  }
+
+  function drawRoundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawRoundRect(ctx, x, y, w, h, r, fill, stroke) {
+    drawRoundRectPath(ctx, x, y, w, h, r);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     }
   }
 
@@ -1160,9 +1462,8 @@
     });
 
     document.getElementById('btnApplyPattern').addEventListener('click', applyCyclePattern);
-    document.getElementById('btnFillDefault').addEventListener('click', fillEmptyWithDefaultWork);
+    document.getElementById('btnShareImage').addEventListener('click', shareMonthAsImage);
     document.getElementById('btnSyncCalendar').addEventListener('click', syncCurrentMonthToGoogle);
-    document.getElementById('btnManageShifts').addEventListener('click', openShiftManager);
     document.getElementById('btnSettings').addEventListener('click', openSettingsModal);
     document.getElementById('btnQuickRate').addEventListener('click', openRateModal);
     document.getElementById('btnRateFromCurrent').addEventListener('click', () => {

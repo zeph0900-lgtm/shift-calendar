@@ -1,4 +1,4 @@
-const CACHE_NAME = 'police-shift-v3';
+const CACHE_NAME = 'police-shift-v9';
 const ASSETS = [
   './',
   './index.html',

@@ -104,22 +104,22 @@ html, body {
 /* 快速動作列 */
 .action-bar {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.45fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   padding: 10px 12px 6px;
 }
 
 .action-btn {
   border: 1px solid var(--border);
-  border-radius: 11px;
-  padding: 9px 8px;
+  border-radius: 10px;
+  padding: 9px 6px;
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   transition: transform 0.1s, background 0.15s;
   white-space: nowrap;
 }
@@ -180,8 +180,11 @@ html, body {
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  touch-action: none; /* 讓畫筆滑動塗抹流暢不捲頁 */
   user-select: none;
+}
+
+.calendar-grid.painting-mode {
+  touch-action: none; /* 僅在開啟畫筆模式時鎖定捲動，讓拖曳塗抹流暢 */
 }
 
 .day-cell {
@@ -266,11 +269,33 @@ html, body {
   line-height: 1.1;
 }
 
+.recall-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: #DC2626;
+  padding: 1px 4px;
+  border-radius: 4px;
+  line-height: 1.1;
+}
+
+.brush-chip.recall-chip {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border: 2px solid #FCA5A5;
+}
+
+.brush-chip.recall-chip.active {
+  background: #DC2626;
+  color: #FFFFFF;
+  border-color: #DC2626;
+}
+
 /* 畫筆工具列 */
 .brush-section {
   background: var(--surface);
   margin: 6px 12px;
-  padding: 10px 12px 12px;
+  padding: 8px 10px 10px;
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   border: 1px solid var(--border);
@@ -280,12 +305,12 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   gap: 8px;
 }
 
 .brush-hint {
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
   font-weight: 600;
 }
@@ -302,24 +327,29 @@ html, body {
 }
 
 .brush-palette {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
 }
 
 .brush-chip {
-  border: 2px solid transparent;
-  border-radius: 10px;
-  padding: 7px 10px;
-  font-size: 0.82rem;
+  width: 100%;
+  height: 30px;
+  border: 1.5px solid transparent;
+  border-radius: 7px;
+  padding: 0 2px;
+  font-size: 0.74rem;
   font-weight: 700;
   color: #FFFFFF;
   cursor: pointer;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
   transition: transform 0.1s, box-shadow 0.15s;
-  opacity: 0.88;
+  opacity: 0.92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brush-chip.tool-chip {
