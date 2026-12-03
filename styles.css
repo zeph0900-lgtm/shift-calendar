@@ -675,15 +675,6 @@ html, body {
   margin: 4px 0;
 }
 
-.pattern-preview {
-  font-size: 0.76rem;
-  color: var(--primary);
-  background: var(--primary-soft);
-  padding: 7px 10px;
-  border-radius: 8px;
-  margin-top: 4px;
-}
-
 .shift-list {
   display: flex;
   flex-direction: column;

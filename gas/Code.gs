@@ -1,16 +1,16 @@
 /**
- * 警務班表小幫手 - Google Apps Script 後端
+ * 班表小幫手 - Google Apps Script 後端
  * 功能：
- * 1. 自動建立/尋找專屬「班表」副日曆並同步指定月份（支援跨日夜班 20-08、全天休假、單日備註）
- * 2. 將班表與自訂班別備份至 Google 雲端硬碟（換手機或電腦可一鍵還原）
- * 3. 一鍵將「班表」副日曆共享給老婆／家人（需在左側「服務＋」加入 Google Calendar API）
+ * 1. 自動建立/尋找專屬「班表」副日曆並同步指定月份（支援跨日班別、全天休假、單日備註）
+ * 2. 將班表與自訂班別備份至 Google 雲端硬碟（跨裝置可一鍵還原）
+ * 3. 共享「班表」副日曆給指定 Gmail（需在左側「服務＋」加入 Google Calendar API）
  */
 
 const SYNC_TOKEN = ''; // 選填：若要設安全密碼，填入任意字串並與 App 設定頁一致
-const BACKUP_FILE_NAME = 'police-shift-backup.json';
+const BACKUP_FILE_NAME = 'shift-calendar-backup.json';
 
 function doGet() {
-  return jsonResponse({ ok: true, message: '警務班表小幫手 API 運作中' });
+  return jsonResponse({ ok: true, message: '班表小幫手 API 運作中' });
 }
 
 function doPost(e) {
@@ -52,7 +52,7 @@ function getOrCreateCalendar(calendarName) {
     return existing[0];
   }
   return CalendarApp.createCalendar(name, {
-    summary: '由警務班表小幫手自動同步',
+    summary: '由班表小幫手自動同步',
     timeZone: 'Asia/Taipei',
     color: CalendarApp.Color.BLUE
   });
@@ -70,13 +70,13 @@ function handleSyncMonth(body) {
 
   const cal = getOrCreateCalendar(calendarName);
 
-  // 查詢範圍涵蓋該月前後 1 天，並以 policeShiftMonth 標籤精準只刪除該月舊班表
+  // 查詢範圍涵蓋該月前後 1 天，並以 shiftCalMonth 標籤精準只刪除該月舊班表
   const rangeStart = new Date(year, month - 1, 1, 0, 0, 0);
   const rangeEnd = new Date(year, month, 2, 0, 0, 0);
   const oldEvents = cal.getEvents(rangeStart, rangeEnd);
 
   oldEvents.forEach(function (ev) {
-    if (ev.getTag('policeShiftMonth') === monthTag) {
+    if (ev.getTag('shiftCalMonth') === monthTag) {
       ev.deleteEvent();
     }
   });
@@ -98,7 +98,7 @@ function handleSyncMonth(body) {
     }
 
     if (createdEv) {
-      createdEv.setTag('policeShiftMonth', monthTag);
+      createdEv.setTag('shiftCalMonth', monthTag);
       created++;
     }
   });
@@ -118,7 +118,7 @@ function handleSyncMonth(body) {
 }
 
 /**
- * 分享副日曆給老婆／家人（唯讀權限，自動同步最新班表）
+ * 分享副日曆給指定對象（唯讀權限，自動同步最新班表）
  */
 function handleShareCalendar(body) {
   const email = (body.email || '').trim();

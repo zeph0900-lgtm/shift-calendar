@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'police_shift_app_v1';
+  const STORAGE_KEY = 'shift_calendar_app_v1';
 
   const DEFAULT_SHIFTS = [
     { id: 'work_0820', name: '08-20', short: '08-20', category: 'work', start: '08:00', end: '20:00', overnight: false, otHours: 4, color: '#2563EB' },
@@ -578,9 +578,9 @@
 
     const extraEl = document.getElementById('statOtExtra');
     if (overflowHours > 0.05) {
-      extraEl.textContent = `已溢出約 ${formatNum(overflowHours)} 小時（可改報補休／嘉獎）` + (customOtHoursSum > 0 ? `｜含實報 ${formatNum(customOtHoursSum)}h` : '');
+      extraEl.textContent = `已溢出約 ${formatNum(overflowHours)} 小時` + (customOtHoursSum > 0 ? `｜含實報 ${formatNum(customOtHoursSum)}h` : '');
     } else if (customOtHoursSum > 0) {
-      extraEl.textContent = `含專案／國定假日實報 ${formatNum(customOtHoursSum)} 小時`;
+      extraEl.textContent = `含實報 ${formatNum(customOtHoursSum)} 小時`;
     } else {
       extraEl.textContent = `基本工時 8h，一般每日上限 ${dailyOtCap}h`;
     }
@@ -603,7 +603,7 @@
       hasAny = true;
       const rChip = document.createElement('span');
       rChip.className = 'summary-chip';
-      rChip.innerHTML = `<span class="dot" style="background:#DC2626"></span>🚨 停休：<strong>${recallDays} 天</strong>`;
+      rChip.innerHTML = `<span class="dot" style="background:#DC2626"></span>停休：<strong>${recallDays} 天</strong>`;
       chipsContainer.appendChild(rChip);
     }
     if (!hasAny) {
@@ -650,32 +650,6 @@
     renderCalendar();
     renderStats();
     showToast(`已套用 ${viewMonth + 1} 月「做 ${workDays} 休 ${offDays}」預設班表！`);
-  }
-
-  function fillEmptyWithDefaultWork() {
-    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-    const defaultId = state.settings.defaultWorkShiftId || state.shifts[0]?.id;
-    let filled = 0;
-
-    for (let d = 1; d <= daysInMonth; d++) {
-      const key = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      if (!state.entries[key] || !state.entries[key].shiftId) {
-        state.entries[key] = {
-          ...(state.entries[key] || {}),
-          shiftId: defaultId
-        };
-        filled++;
-      }
-    }
-
-    if (filled === 0) {
-      showToast('本月已沒有空白日期');
-      return;
-    }
-    markMonthDirty(viewYear, viewMonth);
-    renderCalendar();
-    renderStats();
-    showToast(`已將 ${filled} 天空白日填入預設上班班別`);
   }
 
   /* ================= 單日詳情 / 備註 / 專案實報 ================= */
@@ -888,32 +862,7 @@
     workSel.value = s.defaultWorkShiftId;
     offSel.value = s.defaultOffShiftId;
 
-    updatePatternPreview();
     openModal('settingsModal');
-  }
-
-  function updatePatternPreview() {
-    const anchor = document.getElementById('cfgAnchorDate').value;
-    const w = Math.max(1, Number(document.getElementById('cfgWorkDays').value) || 4);
-    const o = Math.max(1, Number(document.getElementById('cfgOffDays').value) || 2);
-    const workShift = getShiftById(document.getElementById('cfgDefaultWorkShift').value);
-    const offShift = getShiftById(document.getElementById('cfgDefaultOffShift').value);
-    const previewEl = document.getElementById('patternPreview');
-
-    if (!anchor) {
-      previewEl.textContent = '請選擇基準日以預覽循環';
-      return;
-    }
-
-    const total = Math.min(w + o, 8);
-    const items = [];
-    for (let i = 0; i < total; i++) {
-      const d = addDays(anchor, i);
-      const md = d.slice(5).replace('-', '/');
-      const label = i < w ? (workShift?.short || '上班') : (offShift?.short || '輪休');
-      items.push(`${md} ${label}`);
-    }
-    previewEl.textContent = `循環預覽：${items.join(' → ')}`;
   }
 
   function saveSettings() {
@@ -1111,7 +1060,7 @@
     }
   }
 
-  /* ================= 分享副日曆給老婆／家人 ================= */
+  /* ================= 分享副日曆 ================= */
   async function shareCalendarWithFamily() {
     const url = document.getElementById('cfgGasUrl').value.trim() || state.settings.gasUrl;
     const token = document.getElementById('cfgSyncToken').value.trim() || state.settings.syncToken;
@@ -1144,9 +1093,9 @@
 
       state.settings.shareEmail = email;
       saveState();
-      showToast(`💌 已共享「${calendarName}」給 ${email}！對方信箱會收到邀請通知`, 4200);
+      showToast(`已共享「${calendarName}」給 ${email}，對方信箱會收到邀請通知`, 4200);
     } catch (err) {
-      showToast(`❌ 共享失敗：${err.message}`, 4500);
+      showToast(`共享失敗：${err.message}`, 4500);
     }
   }
 
@@ -1345,7 +1294,7 @@
       a.download = fileName;
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`已下載班表圖片（${fileName}），可直接傳給家人`);
+      showToast(`已下載班表圖片（${fileName}）`);
     }, 'image/png');
   }
 
@@ -1383,7 +1332,7 @@
     const lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//PoliceShiftApp//ZH-TW',
+      'PRODID:-//ShiftCalendarApp//ZH-TW',
       'CALSCALE:GREGORIAN',
       'X-WR-TIMEZONE:Asia/Taipei'
     ];
@@ -1392,7 +1341,7 @@
 
     events.forEach((ev, idx) => {
       lines.push('BEGIN:VEVENT');
-      lines.push(`UID:police-shift-${ev.date}-${idx}@local`);
+      lines.push(`UID:shift-cal-${ev.date}-${idx}@local`);
       lines.push(`DTSTAMP:${stamp}`);
       lines.push(`SUMMARY:${escapeIcs(ev.title)}`);
       if (ev.allDay) {
@@ -1489,10 +1438,6 @@
     document.getElementById('btnResetShiftForm').addEventListener('click', resetShiftForm);
 
     // 設定彈窗
-    ['cfgWorkDays', 'cfgOffDays', 'cfgAnchorDate', 'cfgDefaultWorkShift', 'cfgDefaultOffShift'].forEach((id) => {
-      document.getElementById(id).addEventListener('input', updatePatternPreview);
-      document.getElementById(id).addEventListener('change', updatePatternPreview);
-    });
     document.getElementById('btnSaveSettings').addEventListener('click', saveSettings);
     document.getElementById('btnTestGas').addEventListener('click', testGasConnection);
     document.getElementById('btnPullCloud').addEventListener('click', pullBackupFromCloud);

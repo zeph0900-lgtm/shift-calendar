@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1E3A8A" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>警務班表小幫手</title>
+  <title>班表小幫手</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="stylesheet" href="./styles.css" />
@@ -112,11 +112,11 @@
           <div class="form-group">
             <label class="checkbox-row">
               <input type="checkbox" id="dayRecallCheck" />
-              <span>🚨 本日為停休（日曆加註「停休」）</span>
+              <span>本日為停休（日曆加註「停休」）</span>
             </label>
           </div>
           <div class="form-group">
-            <label for="dayCustomTime">自訂時間（選填，如停半天改 14:00-18:00）</label>
+            <label for="dayCustomTime">自訂時間（選填，例如 14:00-18:00）</label>
             <input type="text" id="dayCustomTime" class="form-control" placeholder="例如 14:00-18:00" />
           </div>
         </div>
@@ -124,7 +124,7 @@
         <div class="form-group">
           <label class="checkbox-row">
             <input type="checkbox" id="dayCustomOtCheck" />
-            <span>專案勤務／國定假日／停班課（實報實銷覆寫超勤）</span>
+            <span>國定假日／停班課／專案（自訂實報超勤）</span>
           </label>
         </div>
 
@@ -133,12 +133,12 @@
             <label for="dayCustomOtHours">當日實報超勤（小時）</label>
             <input type="number" id="dayCustomOtHours" class="form-control" min="0" max="24" step="0.5" placeholder="例如 12" />
           </div>
-          <p class="help-text">勾選後，當日超勤將以此實報時數計算（不受每日 4 小時一般上限限制）。</p>
+          <p class="help-text">勾選後，當日超勤將以此實報時數計算（不受一般每日上限限制）。</p>
         </div>
 
         <div class="form-group">
           <label for="dayNoteInput">單日備註（會同步至 Google 日曆說明欄）</label>
-          <textarea id="dayNoteInput" class="form-control" rows="3" placeholder="例如：專案勤務、換班、國定假日停休..."></textarea>
+          <textarea id="dayNoteInput" class="form-control" rows="3" placeholder="例如：換班、調班、備忘事項..."></textarea>
         </div>
       </div>
       <div class="modal-footer">
@@ -168,11 +168,11 @@
         <div class="form-row">
           <div class="form-group">
             <label for="shiftName">班別名稱（日曆標題）</label>
-            <input type="text" id="shiftName" class="form-control" placeholder="例如：夜班 20-08" />
+            <input type="text" id="shiftName" class="form-control" placeholder="例如：20-08" />
           </div>
           <div class="form-group">
             <label for="shiftShort">月曆簡稱（2~5字）</label>
-            <input type="text" id="shiftShort" class="form-control" placeholder="例如：夜20-08" maxlength="8" />
+            <input type="text" id="shiftShort" class="form-control" placeholder="例如：20-08" maxlength="8" />
           </div>
         </div>
 
@@ -257,7 +257,6 @@
         <div class="form-group">
           <label for="cfgDefaultOffShift">輪休預設班別</label>
           <select id="cfgDefaultOffShift" class="form-control"></select>
-          <div id="patternPreview" class="pattern-preview"></div>
         </div>
 
         <hr class="divider" />
@@ -304,20 +303,18 @@
           </div>
         </div>
         <div class="form-group">
-          <label for="cfgShareEmail">分享「班表」副日曆給老婆／家人（Gmail，選填）</label>
+          <label for="cfgShareEmail">分享班表副日曆</label>
           <div class="sync-tools-row">
-            <input type="email" id="cfgShareEmail" class="form-control" placeholder="例如：wife@gmail.com" style="flex:1; min-width:180px;" />
-            <button id="btnShareCalendar" class="btn btn-primary" type="button">💌 共享日曆</button>
+            <input type="email" id="cfgShareEmail" class="form-control" placeholder="輸入對方 Gmail" style="flex:1; min-width:180px;" />
+            <button id="btnShareCalendar" class="btn btn-primary" type="button">共享日曆</button>
           </div>
-          <p class="help-text">設定一次後，之後每次同步班表，老婆手機的 Google 日曆就會自動更新（只分享「班表」副日曆，不影響私人主日曆）。</p>
         </div>
         <div class="sync-tools-row">
           <button id="btnTestGas" class="btn btn-secondary">測試連線</button>
           <button id="btnPullCloud" class="btn btn-secondary">從雲端還原班表</button>
           <button id="btnExportIcs" class="btn btn-secondary">下載本月 .ics</button>
-          <button id="btnCopyText" class="btn btn-secondary">複製文字班表（LINE）</button>
+          <button id="btnCopyText" class="btn btn-secondary">複製文字班表</button>
         </div>
-        <p class="help-text">還沒部署 Apps Script 也能先按「下載本月 .ics」，直接匯入 Google 日曆測試 MUSE 讀取效果！</p>
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close="settingsModal">關閉</button>
