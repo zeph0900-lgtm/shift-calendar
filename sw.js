@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shift-cal-v20';
+const CACHE_NAME = 'shift-cal-v22';
 const ASSETS = [
   './',
   './index.html',

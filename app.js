@@ -567,7 +567,7 @@
     document.getElementById('statOtHours').textContent = formatNum(totalOtHours);
     document.getElementById('statOtMax').textContent = `/ ${otMaxHours} 小時`;
     document.getElementById('statOtPay').textContent = `$${finalPay.toLocaleString('zh-TW')}`;
-    document.getElementById('statPayNote').textContent = `本月 $${otRate}/時｜上限 $${otMaxPay.toLocaleString('zh-TW')}`;
+    document.getElementById('statPayNote').textContent = `$${otRate}/時｜上限 $${otMaxPay.toLocaleString('zh-TW')}`;
 
     const pct = otMaxHours > 0 ? Math.min(100, (totalOtHours / otMaxHours) * 100) : 0;
     const bar = document.getElementById('otProgressBar');
@@ -575,7 +575,7 @@
     bar.classList.toggle('capped', isCapped);
 
     const capTag = document.getElementById('otCapTag');
-    capTag.textContent = `已達 $${otMaxPay.toLocaleString('zh-TW')} 封頂`;
+    capTag.textContent = '已封頂';
     capTag.classList.toggle('hidden', !isCapped);
 
     const extraEl = document.getElementById('statOtExtra');
