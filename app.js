@@ -4,7 +4,7 @@
   const STORAGE_KEY = 'shift_calendar_app_v1';
 
   const DEFAULT_SHIFTS = [
-    { id: 'work_0820', name: '08-20', short: '08-20', category: 'work', start: '08:00', end: '20:00', overnight: false, otHours: 4, color: '#2563EB' },
+    { id: 'work_0820', name: '08-20', short: '上班', category: 'work', start: '08:00', end: '20:00', overnight: false, otHours: 4, color: '#2563EB' },
     { id: 'work_0818', name: '08-18', short: '08-18', category: 'work', start: '08:00', end: '18:00', overnight: false, otHours: 2, color: '#0284C7' },
     { id: 'work_0816', name: '08-16', short: '08-16', category: 'work', start: '08:00', end: '16:00', overnight: false, otHours: 0, color: '#0D9488' },
     { id: 'work_2008', name: '20-08', short: '20-08', category: 'work', start: '20:00', end: '08:00', overnight: true, otHours: 4, color: '#7C3AED' },
@@ -78,11 +78,14 @@
             }
           });
         }
-        // 統一將 20-08 名稱精簡並排在半天前面，讓第一排對齊四個時間班別
+        // 統一將 20-08 名稱精簡並排在半天前面，以及將 08-20 預設簡稱更新為「上班」
         shifts.forEach((s) => {
           if (s.id === 'work_2008' && (s.name === '夜班 20-08' || s.short === '夜20-08')) {
             s.name = '20-08';
             s.short = '20-08';
+          }
+          if (s.id === 'work_0820' && s.short === '08-20') {
+            s.short = '上班';
           }
         });
         const idxHalf = shifts.findIndex((s) => s.id === 'work_half');
@@ -777,6 +780,12 @@
     document.getElementById('shiftOtHours').value = s.otHours ?? 0;
     document.getElementById('workTimeFields').classList.toggle('hidden', s.category === 'off');
     document.getElementById('btnResetShiftForm').classList.remove('hidden');
+
+    // 自動平滑捲動到下方編輯表單處
+    const heading = document.getElementById('shiftFormHeading');
+    if (heading) {
+      heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   function resetShiftForm() {
@@ -1228,12 +1237,12 @@
     }
 
     const scale = 2;
-    const width = 520; // 手機直式修長比例（2x 輸出 1040px 超清晰）
-    const pad = 20;
+    const width = 580; // 手機螢幕最舒適的直式長方形比例（約 580x790，2x 輸出 1160px）
+    const pad = 22;
     const cardW = width - pad * 2;
-    const headerH = 66;
-    const weekH = 34;
-    const cellH = 84;
+    const headerH = 74;
+    const weekH = 38;
+    const cellH = 106;
     const gridH = rows * cellH;
 
     // 先建立暫存 canvas 測量膠囊換行高度
@@ -1358,30 +1367,30 @@
         const shift = entry ? getShiftById(entry.shiftId) : null;
 
         // 日期數字
-        ctx.font = '700 14px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+        ctx.font = '700 15px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillStyle = c === 0 ? '#DC2626' : c === 6 ? '#2563EB' : '#0F172A';
-        ctx.fillText(String(day), x + 7, y + 7);
+        ctx.fillText(String(day), x + 8, y + 9);
 
         // 停休角標
         if (entry && entry.isRecall) {
-          drawRoundRect(ctx, x + colW - 23, y + 6, 17, 16, 4, '#DC2626');
+          drawRoundRect(ctx, x + colW - 25, y + 8, 19, 18, 4, '#DC2626');
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 10px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+          ctx.font = '700 11px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('停', x + colW - 14.5, y + 14.5);
+          ctx.fillText('停', x + colW - 15.5, y + 17.5);
         }
 
         // 班別色塊膠囊
         if (shift) {
-          drawRoundRect(ctx, x + 5, y + 32, colW - 10, 32, 8, shift.color);
+          drawRoundRect(ctx, x + 6, y + 40, colW - 12, 38, 9, shift.color);
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 13px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+          ctx.font = '700 15px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(shift.short || shift.name, x + colW / 2, y + 48.5);
+          ctx.fillText(shift.short || shift.name, x + colW / 2, y + 59.5);
         }
       }
     }
