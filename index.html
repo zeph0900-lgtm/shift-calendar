@@ -108,17 +108,15 @@
           <select id="dayShiftSelect" class="form-control"></select>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label class="checkbox-row">
-              <input type="checkbox" id="dayRecallCheck" />
-              <span>本日為停休（日曆加註「停休」）</span>
-            </label>
-          </div>
-          <div class="form-group">
-            <label for="dayCustomTime">自訂時間（選填，例如 14:00-18:00）</label>
-            <input type="text" id="dayCustomTime" class="form-control" placeholder="例如 14:00-18:00" />
-          </div>
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="dayRecallCheck" />
+            <span>本日為停休（日曆加註「停休」）</span>
+          </label>
+        </div>
+        <div class="form-group">
+          <label for="dayCustomTime">自訂時間（選填，例如 14:00-18:00）</label>
+          <input type="text" id="dayCustomTime" class="form-control" placeholder="例如 14:00-18:00" />
         </div>
 
         <div class="form-group">
@@ -220,6 +218,10 @@
           <button id="btnSaveShift" class="btn btn-primary">儲存班別</button>
         </div>
       </div>
+      <div class="modal-footer">
+        <span class="help-text">可自由新增或修改班別與顏色</span>
+        <button class="btn btn-ghost" data-close="shiftModal">關閉</button>
+      </div>
     </div>
   </div>
 
@@ -232,31 +234,33 @@
         <button class="close-btn" data-close="settingsModal">✕</button>
       </div>
       <div class="modal-body">
-        <!-- 區塊 1: 做4休2 -->
-        <h3 class="sub-heading">1. 輪班循環規則（預設做 4 休 2）</h3>
+        <!-- 區塊 1: 輪班循環規則 -->
+        <h3 class="sub-heading">1. 輪班循環規則</h3>
         <div class="form-row">
           <div class="form-group">
-            <label for="cfgWorkDays">連續上班天數</label>
-            <input type="number" id="cfgWorkDays" class="form-control" min="1" max="14" value="4" />
+            <label for="cfgWorkDays">上班天數</label>
+            <div class="input-unit-wrap">
+              <input type="number" id="cfgWorkDays" class="form-control" min="1" max="14" value="4" />
+              <span class="input-unit">天</span>
+            </div>
           </div>
           <div class="form-group">
-            <label for="cfgOffDays">連續輪休天數</label>
-            <input type="number" id="cfgOffDays" class="form-control" min="1" max="14" value="2" />
+            <label for="cfgOffDays">輪休天數</label>
+            <div class="input-unit-wrap">
+              <input type="number" id="cfgOffDays" class="form-control" min="1" max="14" value="2" />
+              <span class="input-unit">天</span>
+            </div>
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="cfgAnchorDate">基準日（任選一天「第 1 天上班日」）</label>
+            <label for="cfgAnchorDate">基準日</label>
             <input type="date" id="cfgAnchorDate" class="form-control" />
           </div>
           <div class="form-group">
             <label for="cfgDefaultWorkShift">上班預設班別</label>
             <select id="cfgDefaultWorkShift" class="form-control"></select>
           </div>
-        </div>
-        <div class="form-group">
-          <label for="cfgDefaultOffShift">輪休預設班別</label>
-          <select id="cfgDefaultOffShift" class="form-control"></select>
         </div>
 
         <hr class="divider" />
@@ -265,40 +269,52 @@
         <h3 class="sub-heading">2. 超勤津貼參數</h3>
         <div class="form-row">
           <div class="form-group">
-            <label for="cfgOtRate">超勤時薪（元）</label>
-            <input type="number" id="cfgOtRate" class="form-control" min="0" step="1" value="245" />
+            <label for="cfgOtRate">超勤時薪</label>
+            <div class="input-unit-wrap">
+              <input type="number" id="cfgOtRate" class="form-control" min="0" step="1" value="245" />
+              <span class="input-unit">元</span>
+            </div>
           </div>
           <div class="form-group">
             <label for="cfgOtMaxHours">每月上限時數</label>
-            <input type="number" id="cfgOtMaxHours" class="form-control" min="0" step="1" value="80" />
+            <div class="input-unit-wrap">
+              <input type="number" id="cfgOtMaxHours" class="form-control" min="0" step="1" value="80" />
+              <span class="input-unit">時</span>
+            </div>
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="cfgOtMaxPay">每月金額上限（元）</label>
-            <input type="number" id="cfgOtMaxPay" class="form-control" min="0" step="100" value="19000" />
+            <label for="cfgOtMaxPay">每月金額上限</label>
+            <div class="input-unit-wrap">
+              <input type="number" id="cfgOtMaxPay" class="form-control" min="0" step="100" value="19000" />
+              <span class="input-unit">元</span>
+            </div>
           </div>
           <div class="form-group">
-            <label for="cfgDailyOtCap">一般每日超勤上限（小時）</label>
-            <input type="number" id="cfgDailyOtCap" class="form-control" min="0" max="16" step="0.5" value="4" />
+            <label for="cfgDailyOtCap">每日超勤上限</label>
+            <div class="input-unit-wrap">
+              <input type="number" id="cfgDailyOtCap" class="form-control" min="0" max="16" step="0.5" value="4" />
+              <span class="input-unit">時</span>
+            </div>
           </div>
         </div>
 
         <hr class="divider" />
 
         <!-- 區塊 3: Google 日曆同步 -->
-        <h3 class="sub-heading">3. Google 日曆副日曆同步（Apps Script）</h3>
+        <h3 class="sub-heading">3. Google 日曆同步</h3>
         <div class="form-group">
-          <label for="cfgGasUrl">Google Apps Script 網頁應用程式網址</label>
+          <label for="cfgGasUrl">Apps Script 網址</label>
           <input type="url" id="cfgGasUrl" class="form-control" placeholder="https://script.google.com/macros/s/....../exec" />
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="cfgCalendarName">Google 副日曆名稱</label>
+            <label for="cfgCalendarName">副日曆名稱</label>
             <input type="text" id="cfgCalendarName" class="form-control" value="班表" placeholder="例如：班表" />
           </div>
           <div class="form-group">
-            <label for="cfgSyncToken">安全密碼（選填，需與後端一致）</label>
+            <label for="cfgSyncToken">安全密碼（選填）</label>
             <input type="password" id="cfgSyncToken" class="form-control" placeholder="留空表示不啟用" />
           </div>
         </div>
@@ -334,8 +350,11 @@
       <div class="modal-body">
         <div class="form-row">
           <div class="form-group">
-            <label for="rateNewValue">新超勤時薪（元／小時）</label>
-            <input type="number" id="rateNewValue" class="form-control" min="0" step="1" placeholder="例如 255" />
+            <label for="rateNewValue">新超勤時薪</label>
+            <div class="input-unit-wrap">
+              <input type="number" id="rateNewValue" class="form-control" min="0" step="1" placeholder="例如 255" />
+              <span class="input-unit">元</span>
+            </div>
           </div>
           <div class="form-group">
             <label for="rateEffectiveMonth">生效月份</label>
@@ -347,7 +366,7 @@
           <button id="btnRateFromCurrent" class="btn btn-sm btn-secondary" type="button">從本月起生效</button>
           <button id="btnRateFromJan" class="btn btn-sm btn-secondary" type="button">回溯今年 1 月起（追補）</button>
         </div>
-        <p class="help-text">系統會依「生效月份」自動套用對應時薪：新增較新月份不會影響過去紀錄；若年中核定調薪並回溯追補，按「回溯今年 1 月起」即可整年同步更新。</p>
+        <p class="help-text">系統會依「生效月份」自動套用對應時薪；若年中核定調薪並追補，按「回溯 YYYY-01 起（追補）」即可整年同步更新。</p>
 
         <hr class="divider" />
         <h3 class="sub-heading">目前時薪生效紀錄</h3>

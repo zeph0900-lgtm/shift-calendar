@@ -331,7 +331,7 @@
     grid.classList.toggle('painting-mode', isPaintTool);
 
     if (activeBrush === null) {
-      hint.textContent = '檢視模式：點日期查看備註，點下方班別開啟畫筆';
+      hint.textContent = '檢視模式：點下方班別開啟畫筆，或點「備註」編輯單日詳情';
     } else if (activeBrush === '__RECALL__') {
       hint.textContent = '停休模式：點日期標記或取消「停休」（再點一次退出）';
     } else if (activeBrush === '__DETAIL__') {
@@ -404,14 +404,22 @@
     grid.addEventListener('pointerdown', (e) => {
       const cell = e.target.closest('.day-cell[data-date]');
       if (!cell) return;
-      const dateStr = cell.dataset.date;
+      // 檢視模式（未選工具）與備註模式皆不在 pointerdown 觸發，徹底避免手機滑動誤觸
       if (activeBrush === null || activeBrush === '__DETAIL__') {
-        openDayModal(dateStr);
         return;
       }
+      const dateStr = cell.dataset.date;
       isPainting = true;
       lastPaintedKey = dateStr;
       applyBrushToDate(dateStr);
+    });
+
+    // 備註模式改用 click（滑動頁面不會觸發，只有確實點擊日期才開啟單日詳情）
+    grid.addEventListener('click', (e) => {
+      if (activeBrush !== '__DETAIL__') return;
+      const cell = e.target.closest('.day-cell[data-date]');
+      if (!cell) return;
+      openDayModal(cell.dataset.date);
     });
 
     grid.addEventListener('pointermove', (e) => {
@@ -850,17 +858,11 @@
     document.getElementById('cfgShareEmail').value = s.shareEmail || '';
 
     const workSel = document.getElementById('cfgDefaultWorkShift');
-    const offSel = document.getElementById('cfgDefaultOffShift');
     workSel.innerHTML = '';
-    offSel.innerHTML = '';
     state.shifts.forEach((sh) => {
-      const o1 = new Option(sh.name, sh.id);
-      const o2 = new Option(sh.name, sh.id);
-      workSel.appendChild(o1);
-      offSel.appendChild(o2);
+      workSel.appendChild(new Option(sh.name, sh.id));
     });
     workSel.value = s.defaultWorkShiftId;
-    offSel.value = s.defaultOffShiftId;
 
     openModal('settingsModal');
   }
@@ -879,7 +881,7 @@
       offDays: Math.max(1, Number(document.getElementById('cfgOffDays').value) || 2),
       anchorDate: document.getElementById('cfgAnchorDate').value || DEFAULT_SETTINGS.anchorDate,
       defaultWorkShiftId: document.getElementById('cfgDefaultWorkShift').value,
-      defaultOffShiftId: document.getElementById('cfgDefaultOffShift').value,
+      defaultOffShiftId: 'off_rotate',
       otRate: newRate,
       rateRules: rules,
       otMaxHours: Math.max(0, Number(document.getElementById('cfgOtMaxHours').value) || 80),

@@ -611,17 +611,43 @@ html, body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+  align-items: end;
 }
 
 .form-control {
   width: 100%;
-  padding: 9px 10px;
+  height: 40px;
+  padding: 0 10px;
   border: 1px solid #CBD5E1;
   border-radius: 10px;
   font-size: 0.9rem;
   font-family: inherit;
   background: #FFFFFF;
   color: var(--text);
+}
+
+textarea.form-control {
+  height: auto;
+  padding: 9px 10px;
+}
+
+.input-unit-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-unit-wrap .form-control {
+  padding-right: 38px;
+}
+
+.input-unit {
+  position: absolute;
+  right: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  pointer-events: none;
 }
 
 .color-input {

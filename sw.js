@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shift-cal-v10';
+const CACHE_NAME = 'shift-cal-v17';
 const ASSETS = [
   './',
   './index.html',
@@ -24,15 +24,23 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// 改為 Network-First：有網路永遠優先拿最新版並同步更新快取；離線時自動讀取快取
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  // Google Apps Script API 請求一律走網路
   if (url.hostname.includes('script.google.com') || url.hostname.includes('googleusercontent.com')) {
     return;
   }
+
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).catch(() => caches.get('./index.html'));
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.get('./index.html')))
   );
 });
