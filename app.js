@@ -50,8 +50,19 @@
   let activeDetailDateKey = null;
   let toastTimer = null;
 
+  function isLightHexColor(hex) {
+    const clean = String(hex || '').replace('#', '').trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return false;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 170;
+  }
+
   function shiftTextColor(s) {
-    return (s && s.textColor) || '#FFFFFF';
+    if (s && s.textColor) return s.textColor;
+    if (s && isLightHexColor(s.color)) return '#0F172A';
+    return '#FFFFFF';
   }
 
   function loadState() {
@@ -916,7 +927,13 @@
     if (id) {
       const idx = state.shifts.findIndex((s) => s.id === id);
       if (idx >= 0) {
-        state.shifts[idx] = { id, name, short, category, start, end, overnight, otHours, color };
+        const prev = state.shifts[idx];
+        const nextObj = { id, name, short, category, start, end, overnight, otHours, color };
+        // 若未更改顏色且原本有指定深色字，完整保留；若換了新色則交由 shiftTextColor 依亮度自動判斷
+        if (prev && prev.textColor && String(prev.color).toLowerCase() === String(color).toLowerCase()) {
+          nextObj.textColor = prev.textColor;
+        }
+        state.shifts[idx] = nextObj;
       }
     } else {
       const newId = 'shift_' + Date.now();
